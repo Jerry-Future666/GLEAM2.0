@@ -1,0 +1,176 @@
+/* ==========================================================================
+   GLEAM · 首页开场动画（第 16 批）
+   --------------------------------------------------------------------------
+   规范：《GLEAM 官网首页开场动画开发项目书》
+   时序：全部集中在 assets/js/modules/hero-intro.js 顶部的 TIMELINE 一处
+   说明：docs/INTRO.md
+
+   分层（由下到上）：
+     ① 页面层     白色页面 + 真实黑色 Logo / 文字 / 导航图标 —— 动画结束时只剩这一层
+     ② 幕布层     .hero__veil 两块不透明黑幕，各自向左右滑出
+                    每块幕布里放一份「白色副本」.veil__art，反向位移抵消幕布位移，
+                    于是副本在屏幕上与①完全重合
+     ③ 勾勒层     .intro-outline 全屏 SVG，白色描边路径
+
+   为什么这样实现「随黑白交界实时变色」（项目书 §8）：
+     黑色区域**就是幕布本身**。图形在黑色上时看到的是幕布里的白色副本；
+     幕布滑开、露出白色页面时，看到的是压在下面的真实黑色图形。
+     变色由「哪块幕布盖住它」决定，而幕布位移与图形位置是同一个 transform，
+     因此不存在「背景一个动画、变色另一个动画、靠时间猜测同步」的问题：
+     不延迟、不闪烁、不会半块变色。整个展开过程也没有逐帧计算或逐帧裁切。
+
+   本文件只管呈现；位移、透明度、绘制进度全部由 hero-intro.js 用
+   Web Animations API 驱动（时长与曲线都在那边，一处可调）。
+
+   〔2026-11-08 回档〕同 hero-intro.js：开场回到「勾勒线版」（用户指定的
+   仓库版本，4.28s）。第 22 批为 Canvas「白色图形自己长出来」加的那两段
+   画布样式已随之删除；.intro-copy 的 filter: invert(1) 重新成为开场里
+   唯一的白色来源。
+   ========================================================================== */
+
+/* ==========================================================================
+   1. 幕布
+   --------------------------------------------------------------------------
+   默认 display:none —— 没有 JS（chrome.js 没能打上 html[data-intro]）时，
+   页面直接就是最终状态，绝不会留下一块黑色挡住内容。 */
+.hero__veil {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-intro-veil);
+  overflow: hidden;
+  /* 开场期间页面不可滚动、不可拖动：既要保证「纯黑起帧」不被滚动破坏，
+     也因为任意操作都会触发「跳到最终状态」（见 hero-intro.js）。 */
+  touch-action: none;
+}
+
+html[data-intro] .hero__veil {
+  display: block;
+}
+
+/* 开场期间**不改 html 的 overflow**。
+   改成 overflow:hidden 会同时让纵向滚动条消失，视口宽度瞬间变宽，
+   居中的 Logo 会横移约半个滚动条宽 —— 而收尾正好发生在这条规则被撤掉的一瞬间，
+   表现为动画结束时整页「跳一下」。滚动改由 hero-intro.js 拦截 wheel / touchmove
+   （而且任何这类操作本来就会触发「跳到最终状态」），布局因此全程不变。 */
+html[data-intro] {
+  overscroll-behavior: none;
+}
+
+.veil__half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: var(--intro-ink);
+  overflow: hidden;
+}
+
+.veil__half--l { left: 0; }
+.veil__half--r { left: 50%; }
+
+/* 白色副本的容器：宽度取满整个视口，并且在两块幕布里都对齐到视口原点，
+   因此凡是放进来的内容都可以直接用「视口坐标」定位（见 hero-intro.js 的量取）。
+   --r 幕布的容器往左偏出自身一半（= 50vw），正好让它的左边缘落在视口原点。 */
+.veil__art {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 100vw;
+}
+
+.veil__half--l .veil__art { left: 0; }
+.veil__half--r .veil__art { left: -100%; }
+
+/* 白色副本本体。位置与尺寸由 JS 量取真实元素后写成内联样式，
+   所以副本与真实图形是**同一处像素**，交接时不会有 1px 的跳动。 */
+.intro-copy {
+  position: absolute;
+  display: block;
+  /* 墨迹版素材是纯黑 + alpha，反相后就是纯白 + 同样的 alpha，
+     抗锯齿边缘在黑幕上自然过渡，不需要另存一套白色素材。 */
+  filter: invert(1);
+  opacity: 0;
+}
+
+/* 导航里的两个图标（放大镜、双横线）不另存白色素材，而是克隆真实图形的
+   内部结构放进幕布，这样「画的就是最终图标本身」，位置也与真实按钮重合。 */
+.intro-icon {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--intro-line);
+}
+
+.intro-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+
+/* 中轴线上的白点（第 18 批）
+   --------------------------------------------------------------------------
+   起笔前在**画面中轴线**（水平居中、垂直居中）亮一个白点，勾勒一开始就淡出消失。
+   它是「笔将落下」的起手点，不是加载指示器，因此：
+     · 位置就是整个画面的中心，不跟随任何元素；
+     · 尺寸很小（5px），没有光晕、没有脉冲；
+     · 透明度完全由 hero-intro.js 的时间轴驱动（TIMELINE.dot / TIMELINE.lead），
+       这里只给初始态和形状，不写任何动画时长。
+   必须放在两块幕布之后（DOM 顺序），否则会被不透明黑幕盖住。 */
+.veil__dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: var(--intro-line);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   2. 勾勒层
+   --------------------------------------------------------------------------
+   SVG 只有描边、没有填充；坐标沿用素材的源图像素（见 hero-intro-art.js），
+   因此路径与真实图片天然同尺度。stroke-width 也写在源图像素里，
+   于是线宽会随 Logo 显示尺寸等比缩放，看起来始终是「一支同粗细的笔」。 */
+.intro-outline {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-intro-outline);
+  pointer-events: none;
+}
+
+.intro-outline svg {
+  position: absolute;
+  overflow: visible;
+  fill: none;
+  stroke: var(--intro-line);
+  stroke-width: var(--intro-outline-w);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 初始完全不可见：dasharray / dashoffset 由 JS 按每段真实长度写入，
+   再动画到 0 —— 因此不会出现「先闪一下整条线」的第一帧。 */
+.intro-outline path {
+  stroke-dashoffset: var(--intro-len, 0);
+  stroke-dasharray: var(--intro-len, 0) var(--intro-len, 0);
+  opacity: 1;
+}
+
+/* ==========================================================================
+   3. 减弱动效
+   --------------------------------------------------------------------------
+   项目书没有要求，但全站已有这条约定（base.css §无障碍）：
+   不做位移与缩放。开场动画属于「纯装饰且信息量为零」的动效，
+   在减弱动效下直接进入最终状态，连淡出都省掉 —— 见 hero-intro.js 的判定。 */
+@media (prefers-reduced-motion: reduce) {
+  html[data-intro] .hero__veil {
+    display: none;
+  }
+}

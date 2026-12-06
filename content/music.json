@@ -1,0 +1,26 @@
+{
+  "_readme": "原创纯音乐《盛世》及相关创作信息。素材放到 assets/images/music/ 与 assets/video/ 或 assets/audio/ 。",
+  "featured": {
+    "title": "盛世",
+    "titleEn": "",
+    "type": "原创纯音乐",
+    "duration": "",
+    "releaseDate": "",
+    "cover": "",
+    "coverAlt": "",
+    "audio": "",
+    "video": "",
+    "poster": "",
+    "description": "",
+    "story": [],
+    "credits": [],
+    "links": []
+  },
+  "_fieldGuide": {
+    "story": "创作故事，字符串数组，每个元素是一个段落",
+    "credits": "创作信息数组，元素形如 { role: \"作曲\", names: \"\" }",
+    "links": "相关链接数组，元素形如 { label, href }",
+    "audio": "音频文件路径或外链，留空则不显示播放器",
+    "video": "视频文件路径或外链，留空则不显示视频"
+  }
+}

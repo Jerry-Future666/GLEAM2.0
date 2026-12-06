@@ -1,0 +1,17 @@
+{
+  "_readme": "GLEAM 团队介绍与成员信息。",
+  "intro": {
+    "title": "关于 GLEAM",
+    "paragraphs": []
+  },
+  "members": [],
+  "_memberFieldGuide": {
+    "name": "成员名称 / 代号",
+    "role": "职责，例如 企划 / 编剧 / 作曲",
+    "avatar": "头像图片路径，可选，相对站点根路径",
+    "avatarAlt": "头像替代文本",
+    "bio": "一句话简介",
+    "links": "个人链接数组，元素形如 { label, href }，可选",
+    "order": "排序权重，数字越小越靠前"
+  }
+}

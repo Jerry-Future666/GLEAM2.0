@@ -1,0 +1,242 @@
+/* ==========================================================================
+   GLEAM · 布局层
+   依赖：tokens.css → base.css → layout.css
+   内容：页面骨架、容器、固定导航条的位置与结构
+   ========================================================================== */
+
+/* ------------------------------------------------------------ 页面骨架 -- */
+
+/* 导航是固定定位，页面内容从顶部开始，用 padding 让出导航高度 */
+.page {
+  position: relative;
+  display: block;
+}
+
+/* 内容容器：克制的大留白（规范 §1 大面积留白 / §4 大块内容展示） */
+.container {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 5vw, 48px);
+}
+
+/* 首页大块区域骨架（规范 §4，版式参考 apple.com 的产品区块）。
+   每个区域自带主题标记 data-theme，导航据此切换（规范 §5.1）。
+   留白与区块高度都比常规偏大：让作品本身成为视觉中心。 */
+.region {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  min-height: 88svh;
+  padding-block: clamp(88px, 13vh, 168px);
+}
+
+.region__inner {
+  width: 100%;
+}
+
+/* 供导航主题检测使用：
+   每个主要区域用 data-theme="dark" | "light" 标注自己的视觉主题，
+   JS 在导航探测带取样后写到 <html data-nav-theme>（规范 §5.1）。
+   未标注的区域视为浅色主题，避免首屏意外出现深色导航。 */
+
+/* --------------------------------------------------------------- 导航条 -- */
+
+.site-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-nav);
+  padding-top: var(--safe-top);
+  padding-inline: var(--safe-left) var(--safe-right);
+  /* 〔第 17 批〕导航条不再有底色（用户要求，D118）。
+     因此也不再有「底色随主题过渡」这件事 —— 图标颜色仍由主题变量过渡。
+     恢复底色：改回 background: var(--nav-bar-bg) 并把下面那条下沿渐隐补回来。 */
+  background: transparent;
+  /* 避免 iOS 上固定元素抖动 */
+  transform: translateZ(0);
+}
+
+/* 导航下沿的内容渐隐 —— 〔第 17 批〕已随底色一起停用（D118）
+   --------------------------------------------------------------------------
+   原来导航是一条不透明白条，内容滚到它下方会被硬裁，所以补了一条 20px 的
+   自上而下渐隐（颜色取自导航底色）来软化衔接。
+   导航改成**透明**后没有东西可裁，也就不需要这条渐隐了 —— 留着反而会在
+   页面顶部挂一条莫名的白色渐变。
+
+   规则保留在下面（注释状态），恢复导航底色时一并放开即可。 */
+/*
+.site-nav::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: var(--nav-edge-fade);
+  background: linear-gradient(to bottom, var(--nav-bar-bg), transparent);
+  pointer-events: none;
+}
+*/
+
+.site-nav__inner {
+  display: flex;
+  align-items: center;
+  /* 导航里现在只剩右上角两个图标（D118），因此靠右排列。
+     若恢复左侧 Logo，这里要改回 space-between。 */
+  justify-content: flex-end;
+  gap: 16px;
+  height: var(--nav-h);
+  padding-inline: var(--nav-pad-x);
+  max-width: 1440px;
+  margin-inline: auto;
+}
+
+@media (min-width: 768px) {
+  .site-nav__inner {
+    height: var(--nav-h-wide);
+  }
+}
+
+/* Logo 区域：既是品牌标识，也是「五次点击」彩蛋的触发点（规范 §7）
+
+   〔第 17 批〕导航里已不含 Logo（用户要求，D118）—— 下面的规则因此暂时
+   没有元素匹配。**保留而不删除**有两个原因：① 恢复只需在 chrome.js 的
+   navMarkup() 里把那段 markup 放回去；② 覆盖层打开时「Logo 与搜索图标淡出」
+   （规范 §8.4）那条选择器仍引用这个类名。
+   注意：随 Logo 一起失去入口的还有「五次点击进入隐藏页」彩蛋（D118）。 */
+.site-nav__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;          /* 移动端可点区域不小于 44px */
+  padding-right: 8px;
+  color: var(--nav-logo-color);
+  transition: color var(--dur-theme) var(--ease-in-out),
+              opacity var(--t-chrome-fade) var(--ease-out);
+  /* 快速连点时不要选中文字 */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Logo 图形：直接显示原始配色的线稿
+   （轮廓外已透明、轮廓内保留白色，见 tools/prepare-logo.py）
+   用 height 定高、width:auto 保持原始比例，避免拉伸变形。 */
+.site-nav__logo-img {
+  display: block;
+  height: var(--logo-mark-size);
+  width: auto;
+}
+
+@media (min-width: 768px) {
+  .site-nav__logo {
+    --logo-mark-size: 34px;
+  }
+}
+
+/* 素材未到位时的文字标识兜底（避免出现空白 Logo） */
+.site-nav__logo-text {
+  font-size: 17px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.14em;
+}
+
+.site-nav__actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 18px);
+}
+
+/* 导航内的图标按钮（搜索 / 菜单） */
+.nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;               /* 移动端可点区域 */
+  height: 44px;
+  color: var(--nav-search-color);
+  border-radius: 999px;
+  transition: color var(--dur-theme) var(--ease-in-out),
+              opacity var(--t-chrome-fade) var(--ease-out);
+}
+
+/* 按下反馈。过渡必须写在**基础态**而不是 :active 里 ——
+   写在 :active 里只有按下那一下有过渡，抬手会因为规则不再匹配而瞬间弹回，
+   按下与松开两个方向的运动不连续。 */
+.nav-icon__magnifier {
+  transition: transform 140ms var(--ease-out);
+}
+
+.nav-icon:active .nav-icon__magnifier {
+  transform: scale(0.94);
+}
+
+/* 菜单图标的按下反馈改用**透明度**，不再用缩放。
+   --------------------------------------------------------------------------
+   手机端叉会从按钮位置漂移、桌面端不复现，根因就在这里：
+   菜单图标的内部线条正在做「聚拢 → 旋转」，其合成层已被提升
+   （.menu-bars__mark 上原来的 will-change，现已移除）。
+   若此时父级 .menu-bars 因为 :active 也带上 transform，
+   iOS 会按旧位置绘制那个已提升的图层 —— 于是叉偏离按钮。
+   桌面端 :active 只持续几毫秒，几乎撞不上这段动画，所以看不出来。
+   透明度反馈不引入任何几何变换，从结构上避开这个问题。 */
+.menu-bars {
+  transition: opacity 140ms var(--ease-out);
+}
+
+.nav-icon--menu:active .menu-bars {
+  opacity: 0.55;
+}
+
+.nav-icon--menu {
+  color: var(--nav-menu-color);
+}
+
+.nav-icon__magnifier {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+/* 菜单展开时：Logo 与搜索图标缓缓淡出，菜单图标不消失（规范 §8.4） */
+.is-overlay-open .site-nav__logo,
+.is-overlay-open .nav-icon--search {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 覆盖层打开时，导航**保持浅色不变**。
+   --------------------------------------------------------------------------
+   用户 2026-09-26 要求：搜索页与菜单栏的颜色与其余页面统一成浅色。
+   覆盖层底色与导航底色同为 #FFFFFF，因此浮层铺满时视觉上是连续的，
+   不再需要把导航切换到深色菜单状态。
+   已被淡出的 Logo 与搜索图标仍由上面的 .is-overlay-open 规则隐藏。 */
+
+/* 〔第 17 批〕导航平时已没有底色（D118），但覆盖层沿用原来的入场方式：
+   深色/白色层从**导航条下沿**开始向下生长（.overlay__bg 的 top 是 nav-h），
+   上面那一条由导航自己的底色补齐。没有底色后，覆盖层展开的那一瞬间，
+   导航高度这一条会露出页面内容。所以只在覆盖层打开时把它补上同色底 ——
+   正常状态仍然完全透明。 */
+.is-overlay-open .site-nav {
+  background: var(--overlay-bg);
+}
+
+/* 首屏沉浸：进入区域占满屏幕时导航让位
+   --------------------------------------------------------------------------
+   用户 2026-10-06 要求：打开首页时导航是消失的（一打开就保持消失），
+   向下滑动离开 Logo 首屏的过程中才慢慢出现，以保持首屏的沉浸感。
+
+   --nav-reveal 由 assets/js/modules/nav-reveal.js 按滚动进度写入 0 → 1，
+   因此出现的过程与手指的滚动**严格同步**，而不是一段固定时长的动画。
+   默认值取 0：脚本尚未执行时导航就是隐藏态，不会先闪出来再消失。
+
+   刻意**只做透明度、不做位移**：导航是 fixed 元素，其内部还有正在做
+   「聚拢 → 转 X」的菜单图标；D67 记录过 iOS 会按旧位置绘制被提升的子图层，
+   而让祖先带上**变化的 transform** 正是那个坑的成因，这里从结构上避开。
+
+   仅在写了 data-nav-away 的页面（首页）生效。该标记由 chrome.js 的安全网兜底：
+   若本模块没有接管，1.5 秒后标记会被撤掉，导航不会永远消失。 */
+[data-nav-away] .site-nav {
+  opacity: var(--nav-reveal, 0);
+}

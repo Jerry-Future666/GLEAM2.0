@@ -1,0 +1,63 @@
+{
+  "_readme": "专栏索引。这里只放元数据，正文放在 content/columns/<slug>.md 。新增文章 = 加一个索引条目 + 新建一个 md 文件（可用 content/columns/_TEMPLATE.md 复制）。文章声明编号见 content/declarations.json，编号规则见 docs/COLUMNS_DESIGN.md §5。",
+  "_fieldGuide": {
+    "slug": "唯一标识，需与 content/columns/<slug>.md 文件名一致",
+    "title": "文章标题",
+    "category": "分类 id，见下方 categories",
+    "date": "发布日期，格式 YYYY-MM-DD；列表按此倒序",
+    "summary": "列表页摘要，同时作为正文导语",
+    "cover": "封面图，可选，相对站点根路径；留空则列表不显示图位",
+    "coverAlt": "封面图替代文本",
+    "author": "作者，可选；空值不显示",
+    "declaration": "文章声明编号，可选，如 A12；规则见 docs/COLUMNS_DESIGN.md §5",
+    "status": "published 已发布 / draft 草稿（draft 不会显示）",
+    "sample": "示例内容标记，可选；仅用于后续替换时识别，不影响页面"
+  },
+  "categories": [
+    { "id": "story", "label": "创作故事" },
+    { "id": "discarded", "label": "弃置稿件" },
+    { "id": "experience", "label": "经验分享" },
+    { "id": "experiment", "label": "实验" }
+  ],
+  "items": [
+    {
+      "slug": "a-ten-minute-scene-without-dialogue",
+      "title": "一次没有台词的十分钟",
+      "category": "story",
+      "date": "2026-11-21",
+      "summary": "我们删掉了整段对白，只留下呼吸、脚步和一盏慢慢暗下去的灯。这是一次关于「不说」的创作笔记。",
+      "cover": "",
+      "coverAlt": "",
+      "author": "GLEAM 编辑部",
+      "declaration": "A2",
+      "status": "published",
+      "sample": true
+    },
+    {
+      "slug": "turning-an-idea-into-something-clickable",
+      "title": "我们怎样把一个想法做成能点的东西",
+      "category": "experience",
+      "date": "2026-11-08",
+      "summary": "从一句「如果读者能自己决定顺序呢」开始，记录我们把概念拆成页面、交互和可维护结构的几次取舍。",
+      "cover": "",
+      "coverAlt": "",
+      "author": "GLEAM 编辑部",
+      "declaration": "A12",
+      "status": "published",
+      "sample": true
+    },
+    {
+      "slug": "the-opening-we-deleted",
+      "title": "被删掉的那一版开场",
+      "category": "discarded",
+      "date": "2026-10-24",
+      "summary": "它曾经是我们最喜欢的一分钟，后来被整段拿掉。保留在这里，作为一次没有走到台前的尝试。",
+      "cover": "",
+      "coverAlt": "",
+      "author": "GLEAM 编辑部",
+      "declaration": "A23",
+      "status": "published",
+      "sample": true
+    }
+  ]
+}

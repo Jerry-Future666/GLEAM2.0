@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh-CN" data-nav-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>恒熠聚声 GLEAM</title>
+  <meta name="description" content="恒熠聚声 GLEAM 官方网站——资讯、专栏、作品集、互动叙事作品 GLEAM BOOK、原创纯音乐《盛世》与团队介绍。">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="format-detection" content="telephone=no">
+
+  <!-- 首页开场动画（第 16 批）。chrome.js 会读这个标记，在**解析正文之前**
+       给 <html> 打上 data-intro，于是第一帧就是纯黑幕布，不会先闪一下白页。
+       没有 JS 时这个标记不会被处理，页面直接呈现最终状态。 -->
+  <meta name="gleam-intro" content="home">
+
+  <!-- 首页展示字体（第 22 批）：按首页用字子集化的思源黑体，31.8KB。
+       预载它，避免首屏区块标题先用系统字体渲染、再跳成思源黑体（FOUT 抖动）。
+       字体请求是 CORS 模式，因此 preload 必须带 crossorigin。
+       说明与重新生成方式见 tools/subset-font.py 与 assets/css/pages/home.css。 -->
+  <link rel="preload" href="assets/fonts/gleam-sans-sc-home.woff2" as="font"
+        type="font/woff2" crossorigin>
+
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/pages/home.css">
+  <link rel="stylesheet" href="assets/css/pages/hero-intro.css">
+</head>
+<body>
+
+  <!-- ======================================================================
+       chrome.js 必须是 body 的第一个节点。
+       它是经典脚本（非 module），会阻塞解析并立即注入顶部导航与全屏覆盖层，
+       同时给 <html> 加上 js-reveal 标记（区块出场的初始隐藏态依赖它），
+       从而保证首帧就有导航、也不会出现「先显示、再隐藏」的闪烁。
+       ====================================================================== -->
+  <script src="assets/js/chrome.js"></script>
+
+  <main class="page" id="main">
+
+    <!-- ====================================================================
+         进入区域 · 规范 §3
+         主题为浅色（白色明亮风格，2026-09-26 用户确认）。
+
+         〔第 16 批〕首页改成**开场动画**（《首页开场动画开发项目书》）：
+           纯黑起帧 → Logo 与文字轮廓勾勒 → 右上角图标直接绘制
+           → 真实图形淡入 → 勾勒线淡出 → 黑幕向左右展开、图形随交界实时变色
+           → 白色首页最终态。
+         呈现：assets/css/pages/hero-intro.css
+         时序：assets/js/modules/hero-intro.js 顶部的 TIMELINE
+         说明：docs/INTRO.md
+
+         「首屏隐藏导航、下滑才出现」（D99）因此在本页不再适用：
+         项目书 §10.6 要求动画结束时放大镜与菜单**保持原位可见**，
+         所以本页去掉了 <html> 上的 data-nav-away，导航常驻（其余页面不变）。
+
+         〔临时〕2026-10-06 第 15 批：用户要求**临时撤下首屏背景视频**，
+         首屏改为「纯白底 + Logo」。以下①段标记整段注释保留，
+         素材与全部样式 / 脚本都**没有删除**，恢复时去掉注释即可（见 D109）：
+           ① .hero__bg（三段时间轮换视频）
+         （② .hero__wordmark-img「恒熠聚声」四字已在第 16 批重新启用，
+           因为开场动画要求文字参与勾勒与交接。）
+         若恢复视频，需重新确认它与开场动画的先后关系 ——
+         开场要求首帧是纯黑幕布，两者不能同时出现在第一屏。
+         ==================================================================== -->
+    <section class="hero" id="top" data-theme="light">
+
+      <!-- 开场幕布（第 16 批）
+           ----------------------------------------------------------------
+           两块不透明黑幕，开场结束时分别向左右滑出视口。
+           每块里面放一份「白色副本」，由 hero-intro.js 按真实元素的**视口矩形**
+           摆放并做反向位移，于是副本与真实图形始终重合：
+             黑色区域 = 幕布自己        → 看到幕布里的白色副本
+             白色区域 = 幕布让开的中间  → 看到下面真实的黑色图形
+           图形变色因此由**遮盖关系**直接得出，与幕布位移是同一个 transform，
+           不存在「背景一个动画、变色另一个动画、靠时间猜同步」的问题。
+
+           默认 display:none（hero-intro.css）：没有 JS 时它不会出现，
+           页面直接就是最终状态。.veil__art 的内容全部由脚本填充，
+           这里刻意留空。
+
+           勾勒层是独立的 .intro-outline 全屏层（由 hero-intro.js 创建并挂在 body 上），
+           不属于幕布 —— 所以幕布拉开时它不会跟着走。 -->
+      <div class="hero__veil" aria-hidden="true">
+        <div class="veil__half veil__half--l"><div class="veil__art"></div></div>
+        <div class="veil__half veil__half--r"><div class="veil__art"></div></div>
+        <!-- 中轴线上的白点（第 18 批）：起笔前亮一下、勾勒一开始就消失。
+             必须放在两块幕布**之后**，否则会被不透明黑幕盖住。 -->
+        <div class="veil__dot" aria-hidden="true"></div>
+      </div>
+
+      <!-- ① 背景视频层 —— 〔临时撤下〕恢复时去掉本段注释
+           ----------------------------------------------------------------
+           三段素材的路径写在这里，由 assets/js/modules/hero-video.js 按
+           **北京时间**选段，并以 0.5 倍速播放：
+             06:00–18:00       白天   hero-day.mp4        循环
+             18:00             转场   hero-day-to-dusk.mp4 **只播一次**
+             转场播完–次日 06:00 黄昏 hero-dusk.mp4        循环
+             次日 06:00        直接切回白天素材（不再有转场）
+
+           两个 <video> 交替承载：换段时新素材先加载出画面（首帧可解码或已起播），
+           再交叉淡化，因此屏幕上始终有画面，不会闪出白底。未使用的那一层不带 src。
+
+           刻意**不写 src、不写 autoplay**：
+             · 脚本失效时，首屏就是原来的纯白底 + Logo，不会留下空视频框；
+             · 起播时机交给脚本（window load 之后），Logo 与首帧不被
+               8–18MB 的视频文件拖慢。
+
+      <div class="hero__bg" aria-hidden="true"
+           data-video-day="assets/video/hero-day.mp4"
+           data-video-day-to-dusk="assets/video/hero-day-to-dusk.mp4"
+           data-video-dusk="assets/video/hero-dusk.mp4">
+        <video class="hero__video" muted playsinline loop preload="auto"
+               disablepictureinpicture></video>
+        <video class="hero__video" muted playsinline loop preload="auto"
+               disablepictureinpicture></video>
+      </div>
+      -->
+
+      <!-- Logo 版式（用户 2026-10-06 要求）：
+             Logo 图形在上、是这一屏的主视觉，因此明显偏大；
+             「恒熠聚声」四字紧贴 Logo 正下方，间隔刻意小，读起来是一个整体。
+           两张素材用的都是**墨迹版**（-ink）：只保留黑色笔画，
+           白色（含笔画内部）全部透明，背后有素材时会从笔画中间透出来；
+           纯白底上它与线稿版看起来完全一致，所以无需换素材。
+           线稿版本（不带 -ink）仍在，导航条用的是那一版 —— 它有白色内芯，
+           万一将来某个区域改成深色底，图形依然完整。
+
+           这里刻意**不加 data-reveal**：那是「滚入视口才播」的通用区块出场。
+           〔第 16 批〕首屏出场已由**开场动画**接管，因此下面 4.1 那套
+           data-hero-ready 的淡入上浮在本页不再生效（样式与脚本都还在，
+           只是不再被触发）。两个 <img> 必须保持原尺寸与原位置 ——
+           开场动画按它们的渲染矩形生成白色副本与勾勒层，位置一变就对不齐。 -->
+      <div class="hero__stage">
+        <img class="hero__logo" src="assets/images/brand/gleam-logo-mark-ink.png"
+             alt="" decoding="async">
+        <!-- ② 「恒熠聚声」四字 —— 第 16 批重新启用：项目书 §4 / §6 要求
+             文字与 Logo 一起参与勾勒、一起淡入，且最终态为黑色。 -->
+        <img class="hero__wordmark-img" src="assets/images/brand/gleam-wordmark-zh-ink.png"
+             alt="恒熠聚声" decoding="async">
+        <!-- 「GLEAM」英文字与「向下滚动」提示语已按用户要求（2026-09-26）移除。
+             如需恢复，把下面两行放回即可 —— 样式与出场延迟都还保留着
+             （见 assets/css/pages/home.css 的 .hero__wordmark / .hero__hint，
+              已并入 4.1 的首屏出场顺序）：
+             <p class="hero__wordmark">GLEAM</p>
+             <p class="hero__hint">向下滚动</p>
+        -->
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         首页大版块 · 规范 §4
+         〔2026-10-24 第 19 批〕用户指令改版：由 5 块增加为 7 块，并按新版块顺序排列。
+           资讯 → 专栏 → 作品集 → GLEAM BOOK → 盛世 → 关于我们 → 帮助
+         与全屏菜单的顺序完全一致（菜单另在最前保留「首页」，那是首页自己的入口，
+         不需要在首页再向自己指一次）。见 PROJECT_STATE D122。
+
+         版式（用户 2026-09-26 指定，参考 apple.com 的产品区块）：
+           小标签 → 主标题 → 大幅图片 → 副标题 / 说明 → 「了解更多」
+         整块在滚入视口时淡入上浮（data-reveal），可重复播放。
+
+         「了解更多」的 data-goto 与顶部菜单中对应项目的目标完全一致，
+         两者共用同一套目标标识与跳转函数（产品决定 12）。
+
+         主题：全站统一浅色（S2 / D38）。
+         ==================================================================== -->
+
+    <section class="region" id="news" data-theme="light">
+      <div class="region__inner" data-reveal>
+        <h2 class="region__title">资讯</h2>
+        <!-- region-art:news · 由 tools/region-art.py 生成，请勿手改 -->
+        <div class="region__art">
+          <svg class="region__art-svg" viewBox="0 0 800 450"
+               role="img" aria-label="资讯版块图案：三条同心弧从基准线中点向上展开，起点是一枚蓝色小点" focusable="false">
+            <path class="a-line" stroke-opacity="1" pathLength="1" data-draw="" d="M295.4 338A110 110 0 0 1 504.6 338"/>
+          <path class="a-line" stroke-opacity="0.76" pathLength="1" data-draw="" style="--d:0.100s" d="M227 322.4A180 180 0 0 1 573 322.4"/>
+          <path class="a-line" stroke-opacity="0.52" pathLength="1" data-draw="" style="--d:0.200s" d="M157.4 311.5A250 250 0 0 1 642.6 311.5"/>
+          <circle class="a-blue a-dot" cx="400" cy="372" r="7.5"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="150" y1="372" x2="650" y2="372"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="150" y1="366" x2="150" y2="372"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="650" y1="366" x2="650" y2="372"/>
+          </svg>
+        </div>
+        <!-- /region-art:news -->
+        <p class="region__lead">最新动态与公告，都先发在这里。</p>
+        <a class="cta" href="news/" data-goto="news/">了解更多</a>
+      </div>
+    </section>
+
+    <section class="region" id="columns" data-theme="light">
+      <div class="region__inner" data-reveal>
+        <h2 class="region__title">专栏</h2>
+        <!-- region-art:columns · 由 tools/region-art.py 生成，请勿手改 -->
+        <div class="region__art">
+          <svg class="region__art-svg" viewBox="0 0 800 450"
+               role="img" aria-label="专栏版块图案：三条分栏与长短不一的正文行，第一栏第一行是蓝色" focusable="false">
+            <path class="a-hair" stroke-opacity="0.22" pathLength="1" data-draw="" d="M184 156L616 156"/>
+          <path class="a-hair" stroke-opacity="0.12" pathLength="1" data-draw="" style="--d:0.060s" d="M318 156L318 372"/>
+          <path class="a-hair" stroke-opacity="0.12" pathLength="1" data-draw="" style="--d:0.120s" d="M482 156L482 372"/>
+          <line class="a-line a-blue" x1="184" y1="180" x2="288" y2="180"/>
+          <line class="a-mid" stroke-opacity="0.43" x1="184" y1="210" x2="268" y2="210"/>
+          <line class="a-mid" stroke-opacity="0.4" x1="184" y1="240" x2="288" y2="240"/>
+          <line class="a-mid" stroke-opacity="0.37" x1="184" y1="270" x2="250" y2="270"/>
+          <line class="a-mid" stroke-opacity="0.34" x1="184" y1="300" x2="278" y2="300"/>
+          <line class="a-mid" stroke-opacity="0.31" x1="184" y1="330" x2="236" y2="330"/>
+          <line class="a-mid" stroke-opacity="0.46" x1="348" y1="180" x2="444" y2="180"/>
+          <line class="a-mid" stroke-opacity="0.43" x1="348" y1="210" x2="452" y2="210"/>
+          <line class="a-mid" stroke-opacity="0.4" x1="348" y1="240" x2="406" y2="240"/>
+          <line class="a-mid" stroke-opacity="0.37" x1="348" y1="270" x2="452" y2="270"/>
+          <line class="a-mid" stroke-opacity="0.34" x1="348" y1="300" x2="426" y2="300"/>
+          <line class="a-mid" stroke-opacity="0.46" x1="512" y1="180" x2="616" y2="180"/>
+          <line class="a-mid" stroke-opacity="0.43" x1="512" y1="210" x2="588" y2="210"/>
+          <line class="a-mid" stroke-opacity="0.4" x1="512" y1="240" x2="602" y2="240"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="150" y1="372" x2="650" y2="372"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="150" y1="366" x2="150" y2="372"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="650" y1="366" x2="650" y2="372"/>
+          </svg>
+        </div>
+        <!-- /region-art:columns -->
+        <p class="region__lead">创作幕后、故事与弃置稿件。</p>
+        <a class="cta" href="columns/" data-goto="columns/">了解更多</a>
+      </div>
+    </section>
+
+    <section class="region" id="works" data-theme="light">
+      <div class="region__inner" data-reveal>
+        <h2 class="region__title">作品集</h2>
+        <!-- region-art:works · 由 tools/region-art.py 生成，请勿手改 -->
+        <div class="region__art">
+          <svg class="region__art-svg" viewBox="0 0 800 450"
+               role="img" aria-label="作品集版块图案：三只底边对齐的画框，框内分别是三角、圆环与定位十字" focusable="false">
+            <path class="a-line" stroke-opacity="0.9" pathLength="1" data-draw="" d="M150 232H290V372H150Z"/>
+          <path class="a-line" stroke-opacity="0.9" pathLength="1" data-draw="" style="--d:0.100s" d="M312 162H482V372H312Z"/>
+          <path class="a-line" stroke-opacity="0.9" pathLength="1" data-draw="" style="--d:0.200s" d="M504 242H649V372H504Z"/>
+          <path class="a-mid" stroke-opacity="0.55" d="M220 268 L178 348 L262 348Z"/>
+          <circle class="a-line a-blue" cx="397" cy="267" r="54" fill="none"/>
+          <line class="a-mid" stroke-opacity="0.42" x1="550.5" y1="306" x2="602.5" y2="306"/>
+          <line class="a-mid" stroke-opacity="0.42" x1="576.5" y1="280" x2="576.5" y2="332"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="150" y1="372" x2="650" y2="372"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="150" y1="366" x2="150" y2="372"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="650" y1="366" x2="650" y2="372"/>
+          </svg>
+        </div>
+        <!-- /region-art:works -->
+        <p class="region__lead">代表作品与实验性项目。</p>
+        <a class="cta" href="works/" data-goto="works/">了解更多</a>
+      </div>
+    </section>
+
+    <section class="region" id="book" data-theme="light">
+      <div class="region__inner" data-reveal>
+        <h2 class="region__title">GLEAM BOOK</h2>
+        <!-- region-art:book · 由 tools/region-art.py 生成，请勿手改 -->
+        <div class="region__art">
+          <svg class="region__art-svg" viewBox="0 0 800 450"
+               role="img" aria-label="GLEAM BOOK版块图案：一本摊开的书：左右两页、中央书脊与页内细线，书脊底端是一枚蓝色小点" focusable="false">
+            <path class="a-line" stroke-opacity="0.9" pathLength="1" data-draw="" d="M400 173.6C352 138.4 265.6 116 220.8 151.2L220.8 320.8C275.2 292 348.8 320.8 400 372"/>
+          <path class="a-hair" stroke-opacity="0.26" d="M243.2 176.8C294.4 160.8 345.6 180 377.6 202.4"/>
+          <path class="a-hair" stroke-opacity="0.26" d="M243.2 208.8C294.4 196 342.4 215.2 377.6 237.6"/>
+          <path class="a-line" stroke-opacity="0.9" pathLength="1" data-draw="" style="--d:0.100s" d="M400 173.6C448 138.4 534.4 116 579.2 151.2L579.2 320.8C524.8 292 451.2 320.8 400 372"/>
+          <path class="a-hair" stroke-opacity="0.26" d="M556.8 176.8C505.6 160.8 454.4 180 422.4 202.4"/>
+          <path class="a-hair" stroke-opacity="0.26" d="M556.8 208.8C505.6 196 457.6 215.2 422.4 237.6"/>
+          <path class="a-line" stroke-opacity="0.9" pathLength="1" data-draw="" style="--d:0.200s" d="M400 173.6L400 372"/>
+          <circle class="a-blue a-dot" cx="400" cy="372" r="7.5"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="150" y1="372" x2="650" y2="372"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="150" y1="366" x2="150" y2="372"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="650" y1="366" x2="650" y2="372"/>
+          </svg>
+        </div>
+        <!-- /region-art:book -->
+        <p class="region__lead">互动叙事作品，顺序由读者决定。</p>
+        <a class="cta" href="book/" data-goto="book/">了解更多</a>
+      </div>
+    </section>
+
+    <section class="region" id="music" data-theme="light">
+      <div class="region__inner" data-reveal>
+        <h2 class="region__title">盛世</h2>
+        <!-- region-art:music · 由 tools/region-art.py 生成，请勿手改 -->
+        <div class="region__art">
+          <svg class="region__art-svg" viewBox="0 0 800 450"
+               role="img" aria-label="盛世版块图案：从基准线向上的频谱，最中间一根是蓝色的峰值" focusable="false">
+            <line class="a-hair" stroke-opacity="0.055" x1="200" y1="308" x2="600" y2="308"/>
+          <line class="a-hair" stroke-opacity="0.055" x1="200" y1="244" x2="600" y2="244"/>
+          <line class="a-hair" stroke-opacity="0.055" x1="200" y1="180" x2="600" y2="180"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" d="M200 372L200 365"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.012s" d="M215.4 372L215.4 344.8"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.024s" d="M230.8 372L230.8 312.4"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.036s" d="M246.2 372L246.2 281.4"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.048s" d="M261.5 372L261.5 269.8"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.060s" d="M276.9 372L276.9 285.1"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.072s" d="M292.3 372L292.3 317.2"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.084s" d="M307.7 372L307.7 342.9"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.096s" d="M323.1 372L323.1 339.9"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.108s" d="M338.5 372L338.5 301.4"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.120s" d="M353.8 372L353.8 242"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.132s" d="M369.2 372L369.2 190.9"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.144s" d="M384.6 372L384.6 175"/>
+          <path class="a-line a-blue" pathLength="1" data-draw="" style="--d:0.156s" d="M400 372L400 175"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.168s" d="M415.4 372L415.4 260.2"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.180s" d="M430.8 372L430.8 316.2"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.192s" d="M446.2 372L446.2 342.8"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.204s" d="M461.5 372L461.5 329.4"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.216s" d="M476.9 372L476.9 288.5"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.228s" d="M492.3 372L492.3 247.1"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.240s" d="M507.7 372L507.7 230.2"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.252s" d="M523.1 372L523.1 246.9"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.264s" d="M538.5 372L538.5 286.5"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.276s" d="M553.8 372L553.8 327.8"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.288s" d="M569.2 372L569.2 353.3"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.300s" d="M584.6 372L584.6 360.6"/>
+          <path class="a-line" stroke-opacity="0.54" pathLength="1" data-draw="" style="--d:0.312s" d="M600 372L600 365"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="150" y1="372" x2="650" y2="372"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="150" y1="366" x2="150" y2="372"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="650" y1="366" x2="650" y2="372"/>
+          </svg>
+        </div>
+        <!-- /region-art:music -->
+        <p class="region__lead">原创纯音乐《盛世》与创作信息。</p>
+        <a class="cta" href="music/" data-goto="music/">了解更多</a>
+      </div>
+    </section>
+
+    <section class="region" id="about" data-theme="light">
+      <div class="region__inner" data-reveal>
+        <h2 class="region__title">关于我们</h2>
+        <!-- region-art:about · 由 tools/region-art.py 生成，请勿手改 -->
+        <div class="region__art">
+          <svg class="region__art-svg" viewBox="0 0 800 450"
+               role="img" aria-label="关于我们版块图案：一枚大三角，三个顶点各一个点，顶点那枚是蓝色" focusable="false">
+            <path class="a-line" stroke-opacity="0.9" pathLength="1" data-draw="" d="M400 105 L210 372 L590 372Z"/>
+          <line class="a-mid" stroke-opacity="0.18" x1="322" y1="322" x2="478" y2="322"/>
+          <circle class="a-dot a-dot--ink" cx="210" cy="372" r="6.2"/>
+          <circle class="a-dot a-dot--ink" cx="590" cy="372" r="6.2"/>
+          <circle class="a-blue a-dot" cx="400" cy="105" r="7.5"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="150" y1="372" x2="650" y2="372"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="150" y1="366" x2="150" y2="372"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="650" y1="366" x2="650" y2="372"/>
+          </svg>
+        </div>
+        <!-- /region-art:about -->
+        <p class="region__lead">团队介绍、成员与创作主张。</p>
+        <a class="cta" href="about/" data-goto="about/">了解更多</a>
+      </div>
+    </section>
+
+    <section class="region" id="help" data-theme="light">
+      <div class="region__inner" data-reveal>
+        <h2 class="region__title">帮助</h2>
+        <!-- region-art:help · 由 tools/region-art.py 生成，请勿手改 -->
+        <div class="region__art">
+          <svg class="region__art-svg" viewBox="0 0 800 450"
+               role="img" aria-label="帮助版块图案：一条流畅的单线问号，点落在基准线上" focusable="false">
+            <path class="a-line" stroke-opacity="0.9" pathLength="1" data-draw="" d="M328 189.6C328 141.6 366.4 117.6 409.6 117.6C457.6 117.6 491.2 146.4 491.2 189.6C491.2 228 462.4 247.2 428.8 271.2C404.8 290.4 400 304.8 400 328.8"/>
+          <circle class="a-blue a-dot" cx="400" cy="372" r="7.5"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="150" y1="372" x2="650" y2="372"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="150" y1="366" x2="150" y2="372"/>
+          <line class="a-hair" stroke-opacity="0.22" x1="650" y1="366" x2="650" y2="372"/>
+          </svg>
+        </div>
+        <!-- /region-art:help -->
+        <p class="region__lead">常见问题、内容授权与站点说明。</p>
+        <a class="cta" href="help/" data-goto="help/">了解更多</a>
+      </div>
+    </section>
+
+  </main>
+
+  <script type="module" src="assets/js/site.js"></script>
+</body>
+</html>

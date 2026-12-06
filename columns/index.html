@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN" data-nav-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>专栏 · 恒熠聚声 GLEAM</title>
+  <meta name="description" content="恒熠聚声 GLEAM 专栏——节目创作幕后、故事与弃置稿件。">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="format-detection" content="telephone=no">
+
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/layout.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/pages/columns.css">
+</head>
+<body>
+
+  <script src="../assets/js/chrome.js"></script>
+
+  <main class="page" id="main">
+    <section class="columns" id="top" data-theme="light" data-columns>
+      <div class="columns__inner">
+
+        <header class="columns__head">
+          <h1 class="columns__title">专栏</h1>
+          <p class="columns__lead">节目创作幕后、故事与弃置稿件</p>
+        </header>
+
+        <nav class="columns__filters" aria-label="专栏分类" data-columns-filters></nav>
+
+        <p class="columns__status" data-columns-status hidden></p>
+
+        <ol class="columns__list" data-columns-list></ol>
+
+        <div class="columns__empty" data-columns-empty hidden>
+          <p class="columns__empty-text">这个分类还没有文章</p>
+          <button class="columns__empty-reset" type="button" data-columns-reset>查看全部</button>
+        </div>
+
+        <noscript>
+          <p class="columns__noscript">
+            专栏列表需要 JavaScript 才能加载，你仍然可以通过具体文章地址直接阅读正文
+          </p>
+        </noscript>
+
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="../assets/js/site.js"></script>
+</body>
+</html>

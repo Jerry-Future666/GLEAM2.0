@@ -1,0 +1,20 @@
+{
+  "_readme": "GLEAM 作品集。新增作品时向 items 追加一个对象，并把该作品的素材放到 assets/images/works/<slug>/ 。",
+  "_fieldGuide": {
+    "slug": "唯一标识，小写英文 + 连字符，同时用作详情锚点与素材目录名",
+    "title": "作品名称",
+    "subtitle": "一句话定位 / 副标题",
+    "year": "年份，例如 2026",
+    "category": "分类，例如 互动叙事 / 音乐 / 影像",
+    "cover": "封面图，相对站点根路径，例如 assets/images/works/xxx/cover.jpg",
+    "coverAlt": "封面图的替代文本（无障碍与 SEO 必填）",
+    "summary": "列表页显示的一段摘要",
+    "body": "详情正文，字符串数组，每个元素是一个段落",
+    "tags": "标签数组",
+    "links": "相关链接数组，元素形如 { label, href }",
+    "featured": "是否在首页重点展示，true / false",
+    "order": "排序权重，数字越小越靠前",
+    "status": "published 已发布 / draft 草稿（draft 不会显示）"
+  },
+  "items": []
+}

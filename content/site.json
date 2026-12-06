@@ -1,0 +1,46 @@
+{
+  "_readme": "全站通用信息。改这里即可更新站名、导航、外链与页脚，无需改动各个 HTML 页面。",
+  "_pathRule": "所有 path 均写成「相对站点根目录」的形式，例如 works/ 、privacy/ ；站点脚本会自动补上当前页面所需的前缀，保证在 https://<用户>.github.io/<仓库名>/ 这类子路径下也能正常工作。",
+  "_runtimeNote": "⚠️ 导航 / 全屏菜单 / 快速链接 / 彩蛋 / 页脚的**运行时配置**在 assets/js/chrome.js 的 DEFAULT_CONFIG 里。原因是 chrome.js 是阻塞式经典脚本（这样导航才能在首帧就存在、不闪空），它无法在解析前 fetch 本文件。本文件中的 nav 与 footer 作为**内容与文案的说明性镜像**保留，便于非技术维护者查阅；修改实际生效值请改 chrome.js。",
+  "brand": {
+    "nameZh": "恒熠聚声",
+    "nameEn": "GLEAM",
+    "fullName": "恒熠聚声 GLEAM",
+    "tagline": "",
+    "description": ""
+  },
+  "externalLinks": {
+    "gleamBook": "",
+    "contactEmail": "",
+    "social": []
+  },
+  "_navNote": "本 nav 是全屏菜单的**说明性镜像**（真正生效的值在 assets/js/chrome.js 的 DEFAULT_CONFIG.menu）。顺序与版块命名已按用户 2026-10-24 的指令更新为：资讯 → 专栏 → 作品集 → GLEAM BOOK → 盛世 → 关于我们 → 帮助；「首页」在最前（菜单页保留这一个选项）。",
+  "nav": [
+    { "id": "home", "label": "首页", "path": "" },
+    { "id": "news", "label": "资讯", "path": "news/" },
+    { "id": "columns", "label": "专栏", "path": "columns/" },
+    { "id": "works", "label": "作品集", "path": "works/" },
+    { "id": "book", "label": "GLEAM BOOK", "path": "book/" },
+    { "id": "music", "label": "盛世", "path": "music/" },
+    { "id": "about", "label": "关于我们", "path": "about/" },
+    { "id": "help", "label": "帮助", "path": "help/" }
+  ],
+  "_footerNote": "页脚版式为「居中片尾式」：品牌名 → 法务链接 → 版权行（用户 2026-09-26 确认）。copyrightStartYear 为起始年，结束年由脚本自动取当前年份，无需维护。icp.number 留空时整个备案元素不会输出，页面不会出现空白。",
+  "footer": {
+    "brand": "恒熠聚声 GLEAM",
+    "copyrightStartYear": 2024,
+    "copyrightHolder": "恒熠聚声 GLEAM",
+    "copyrightSuffix": "保留所有权利",
+    "legal": [
+      { "label": "隐私政策", "path": "privacy/" },
+      { "label": "免责声明", "path": "disclaimer/" },
+      { "label": "服务条款", "path": "terms/" }
+    ],
+    "icp": { "number": "", "href": "" }
+  },
+  "seo": {
+    "titleSuffix": "恒熠聚声 GLEAM",
+    "defaultDescription": "",
+    "defaultOgImage": "assets/images/og/og-default.jpg"
+  }
+}

@@ -1,0 +1,345 @@
+/* ==========================================================================
+   GLEAM · 专栏列表页
+   --------------------------------------------------------------------------
+   版式：编辑目录式（编号 + 分类 + 标题 + 摘要 + 细线）。
+   设计依据：docs/COLUMNS_DESIGN.md §3。
+   约束：
+     · 颜色只取 tokens.css 的变量；
+     · 不做滚入动画，只在筛选切换时给列表一次 160ms 淡入；
+     · 无封面时文字整行铺开，有封面时右侧才出现缩略图。
+   ========================================================================== */
+
+.columns {
+  min-height: 100svh;
+  padding-top: calc(var(--safe-top) + var(--nav-h) + clamp(32px, 5vh, 48px));
+  padding-bottom: calc(var(--safe-bottom) + clamp(40px, 8vh, 88px));
+}
+
+@media (min-width: 768px) {
+  .columns {
+    padding-top: calc(var(--safe-top) + var(--nav-h-wide) + clamp(44px, 6.5vh, 68px));
+  }
+}
+
+.columns__inner {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 5vw, 48px);
+}
+
+/* ------------------------------------------------------------------ 页头 -- */
+
+.columns__title {
+  font-size: clamp(40px, 7.6vw, 72px);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+
+.columns__lead {
+  max-width: 40ch;
+  margin-top: clamp(14px, 2.4vh, 20px);
+  font-size: clamp(16px, 4.2vw, 19px);
+  line-height: 1.7;
+  opacity: 0.7;
+}
+
+/* ---------------------------------------------------------------- 筛选条 -- */
+
+.columns__filters {
+  display: flex;
+  gap: clamp(20px, 3.4vw, 38px);
+  margin-top: clamp(26px, 4.4vh, 40px);
+  border-bottom: 1px solid var(--c-hairline);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  /* 手机长按会选中文字并「拖着走」；这里彻底关掉选中与长按菜单 */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  /* 只允许左右滑动：手指按在这条上时，上下拖动不再带动整页 */
+  touch-action: pan-x;
+}
+
+.columns__filters::-webkit-scrollbar {
+  display: none;
+}
+
+.columns__filter {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  padding: 12px 0 15px;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  color: currentColor;
+  opacity: 0.58;
+  white-space: nowrap;
+  transition: opacity 160ms var(--ease-out);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-x;
+}
+
+.columns__filter::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--c-cta);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms var(--ease-out);
+}
+
+.columns__filter[aria-pressed='true'] {
+  opacity: 1;
+}
+
+.columns__filter[aria-pressed='true']::after {
+  transform: scaleX(1);
+}
+
+.columns__filter-count {
+  margin-left: 6px;
+  font-size: 12px;
+  opacity: 0.5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ 状态与空态 -- */
+
+.columns__status {
+  margin-top: 28px;
+  font-size: 14px;
+  line-height: 1.7;
+  opacity: 0.55;
+}
+
+.columns__status button {
+  margin-left: 6px;
+  color: var(--c-cta);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  min-height: 44px;
+}
+
+.columns__empty {
+  padding: clamp(56px, 10vh, 96px) 0;
+  text-align: center;
+}
+
+.columns__empty-text {
+  font-size: 15px;
+  opacity: 0.58;
+}
+
+.columns__empty-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 16px;
+  color: var(--c-cta);
+  font-size: 14px;
+}
+
+.columns__empty-reset:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.columns__noscript {
+  margin-top: 32px;
+  font-size: 14px;
+  line-height: 1.7;
+  opacity: 0.6;
+}
+
+/* ---------------------------------------------------------------- 列表 -- */
+
+.columns__list {
+  margin-top: 4px;
+}
+
+.columns__list.is-refreshing {
+  animation: columns-list-in 160ms var(--ease-out);
+}
+
+@keyframes columns-list-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.column-row {
+  border-bottom: 1px solid var(--c-hairline);
+}
+
+/* 最后一行不画线：底部已经紧接页脚的分隔线，两条线挨在一起会显得挤。 */
+.column-row:last-child {
+  border-bottom: 0;
+}
+
+.column-row__link {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: clamp(14px, 3vw, 40px);
+  align-items: start;
+  padding-block: var(--columns-row-gap);
+  color: inherit;
+}
+
+.column-row__index {
+  padding-top: 7px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  opacity: 0.36;
+  font-variant-numeric: tabular-nums;
+}
+
+.column-row__body {
+  min-width: 0;
+}
+
+.column-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  opacity: 0.55;
+}
+
+.column-row__category {
+  font-weight: var(--font-weight-medium);
+}
+
+.column-row__date {
+  font-variant-numeric: tabular-nums;
+}
+
+.column-row__title {
+  margin-top: 10px;
+  font-size: clamp(22px, 2.6vw, 34px);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+}
+
+.column-row__summary {
+  max-width: 62ch;
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.75;
+  opacity: 0.64;
+}
+
+.column-row__aside {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding-top: 4px;
+}
+
+.column-row__cover {
+  display: block;
+  width: clamp(120px, 15vw, 190px);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 2px;
+  background: var(--c-fill-subtle);
+}
+
+.column-row__arrow {
+  display: inline-flex;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  opacity: 0.34;
+  transition: transform 180ms var(--ease-out), opacity 180ms var(--ease-out),
+              color 180ms var(--ease-out);
+}
+
+.column-row__arrow svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* hover 只在真正支持悬停的设备上启用，避免触摸设备点按后粘住 */
+@media (hover: hover) and (pointer: fine) {
+  .column-row__link:hover .column-row__arrow {
+    transform: translateX(4px);
+    opacity: 1;
+    color: var(--c-cta);
+  }
+
+  .column-row__link:hover .column-row__title {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
+
+  .columns__filter:hover {
+    opacity: 0.82;
+  }
+
+  .columns__filter[aria-pressed='true']:hover {
+    opacity: 1;
+  }
+}
+
+.column-row__link:active .column-row__title {
+  opacity: 0.7;
+}
+
+/* ---------------------------------------------------------------- 窄屏 -- */
+
+@media (max-width: 767px) {
+  .columns__filters {
+    margin-top: 22px;
+    gap: 22px;
+  }
+
+  .column-row__link {
+    grid-template-columns: 28px minmax(0, 1fr) 16px;
+    gap: 12px;
+  }
+
+  .column-row__index {
+    padding-top: 5px;
+    font-size: 12px;
+  }
+
+  .column-row__title {
+    font-size: 22px;
+  }
+
+  .column-row__summary {
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* 封面上手机移到正文下方，避免把标题挤成很窄一列 */
+  .column-row__cover {
+    display: none;
+  }
+
+  .column-row__aside {
+    padding-top: 2px;
+  }
+
+  .column-row__arrow {
+    width: 16px;
+    height: 16px;
+  }
+}

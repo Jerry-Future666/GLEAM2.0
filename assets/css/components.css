@@ -1,0 +1,595 @@
+/* ==========================================================================
+   GLEAM · 组件层
+   依赖：tokens.css → base.css → layout.css → components.css
+   内容：菜单图标（两条线 → X）、全屏覆盖层、全屏菜单、全屏搜索
+   规范：docs/SPEC_HOME_NAV.md §6、§8、§9
+   ========================================================================== */
+
+/* ==========================================================================
+   1. 菜单图标：两条平行线 → 聚拢 → 旋转成 X
+   --------------------------------------------------------------------------
+   规范 §6：只有两条线；从双横线变为 X 时颜色不得变化
+   规范 §8.3：两条线 → 逐渐靠近 → 完全重合为一条直线
+              → 以重合直线的中点为旋转中心 → 分别旋转 → 形成 X
+
+   实现方式（助手决定，规范 §13）：
+     用两层元素把「聚拢」和「旋转」拆开，
+     外层 .menu-bars__bar 负责上下位移（聚拢），
+     内层 .menu-bars__mark 负责旋转（成 X）。
+   ========================================================================== */
+
+.menu-bars {
+  position: relative;
+  display: block;
+  width: var(--menu-bar-width);
+  height: var(--icon-size);
+}
+
+/* 外层：负责上下聚拢。颜色由 currentColor 继承自父级按钮的主题色 */
+.menu-bars__bar {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: var(--menu-bar-height);
+  margin-top: calc(var(--menu-bar-height) / -2);
+  /* 关闭时：内层先转回水平（delay 0），本层稍后再分离，
+     两段同样重叠，避免「先停住、再散开」的生硬感。 */
+  transition: transform var(--t-bar-converge) var(--ease-icon-converge) var(--t-bar-separate-delay);
+}
+
+.menu-bars__bar:nth-child(1) {
+  transform: translateY(calc(var(--menu-bar-gap) * -1));
+}
+
+.menu-bars__bar:nth-child(2) {
+  transform: translateY(var(--menu-bar-gap));
+}
+
+/* 内层：负责旋转。旋转中心即线条自身中心，聚拢后两条线中心重合，
+   因此旋转中心自然就是「重合直线的中点」（规范 §8.3） */
+.menu-bars__mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: currentColor;
+  transition: transform var(--t-bar-rotate) var(--ease-icon-rotate);
+  /* 这里**不**声明 will-change。
+     它会把线条提升为独立合成层，而父级在移动端 :active 期间可能带 transform，
+     iOS 便会按旧位置绘制该层，导致叉从按钮位置漂移。
+     线条只有 22×2px，提升本身也没有收益。 */
+}
+
+/* ---- 打开状态 ---- */
+
+.is-overlay-open .menu-bars__bar {
+  transform: translateY(0);
+  /* 打开时：立即聚拢，不延迟 */
+  transition-delay: 0ms;
+}
+
+/* 关键：旋转在「聚拢尚未结束」时就开始，两段重叠约 70ms。
+   这是把「先并拢、停一下、再转」变成连贯一个动作的核心。 */
+.is-overlay-open .menu-bars__mark {
+  transition-delay: var(--t-bar-rotate-delay);
+}
+
+.is-overlay-open .menu-bars__bar:nth-child(1) .menu-bars__mark {
+  transform: rotate(45deg);
+}
+
+.is-overlay-open .menu-bars__bar:nth-child(2) .menu-bars__mark {
+  transform: rotate(-45deg);
+}
+
+/* ==========================================================================
+   2. 全屏覆盖层（菜单与搜索共用外壳）
+   --------------------------------------------------------------------------
+   规范 §8.2：顶部导航条向下延伸 → 背景填充整个画面 → 覆盖原网页
+             背景固定为 #1D1D1F，即使从白色主题页面打开也一致
+   ========================================================================== */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  /* 关闭时用 visibility 而非 display，保证过渡可播放且不进入无障碍树。
+
+     关键修复：把 visibility 的切换**延迟到退场动画播完之后**。
+     此前 is-open 一移除，visibility 立刻变成 hidden，
+     深色层的收回过渡在一棵不再渲染的树上空跑 ——
+     表现就是「打开很顺、关闭是硬切」，退场动画实际上从未被看见。
+
+     这里不再声明 pointer-events：visibility: hidden 本身就不参与命中测试，
+     而退场期间保持可见正好可以吸收误触，避免点击穿透到下层页面。 */
+  visibility: hidden;
+  transition: visibility 0s linear var(--t-overlay-collapse);
+}
+
+.overlay.is-open {
+  visibility: visible;
+  /* 打开时立即可见，不加延迟 */
+  transition-delay: 0s;
+}
+
+/* 打开时会把焦点移入覆盖层容器（Tab 才不会跑到背后页面）。
+   容器本身不是可操作控件，焦点提示应该由里面的菜单项 / 输入框承担，
+   因此这里不显示轮廓。 */
+.overlay:focus {
+  outline: none;
+}
+
+/* 深色背景层
+   规范 §8.2 / §12.1：「顶部导航条向下延伸一小段距离」→ 背景填充整个画面。
+   因此背景层不是从 0 高度「抽」下来，而是**紧接在导航条下沿**开始向下生长，
+   视觉上就是导航条本身在向下延伸并铺满全屏。
+   用 scaleY 而非高度动画，避免触发布局计算；纯色缩放不产生形变。 */
+.overlay__bg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: calc(var(--safe-top) + var(--nav-h));
+  background: var(--overlay-bg);
+  transform-origin: top center;
+  transform: scaleY(0);
+  /* 关闭时的时长（基础态）——收回略快于展开，出场干脆 */
+  transition: transform var(--t-overlay-collapse) var(--ease-sheet);
+  /* 注意：这里**不**声明 will-change。
+     常驻 will-change 会把一个满屏高度的图层永久提升为合成层，
+     在 iOS 上这种常驻大图层是页面闪动的常见来源；
+     过渡期间浏览器本来就会自行提升，无需常驻提示。 */
+}
+
+@media (min-width: 768px) {
+  .overlay__bg {
+    top: calc(var(--safe-top) + var(--nav-h-wide));
+  }
+}
+
+.overlay.is-open .overlay__bg {
+  transform: scaleY(1);
+  /* 打开时的时长 */
+  transition-duration: var(--t-overlay-expand);
+}
+
+/* 覆盖层内容：位于背景之上、导航之下 */
+.overlay__panel {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-overlay-content);
+  display: none;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-top: calc(var(--safe-top) + var(--nav-h));
+  padding-bottom: calc(var(--safe-bottom) + 24px);
+  /* 比导航内缩更大：全屏菜单是大字号，贴边会显得局促（用户 2026-09-26 反馈） */
+  padding-inline: var(--overlay-pad-x);
+
+  /* 关闭：整块内容统一淡出，只保留这一条退场时间线。
+     ----------------------------------------------------------------------
+     此前只有「搜索主视觉」和菜单项各自淡出，而搜索结果 / 快速链接用的是
+     关键帧动画 —— 播完停在 opacity: 1，**根本没有退场过渡**，
+     于是关闭时那部分文字会一直留到覆盖层隐藏的那一刻才突然消失（滞后），
+     同时各处各自计时，看起来就是动画错乱。
+     现在由面板统一负责退场，无论里面是菜单还是搜索，都只走这一条线。 */
+  opacity: 0;
+  transition: opacity 150ms var(--ease-out);
+}
+
+/* 打开时面板立即到位，淡入交给各元素自己的入场动画，
+   避免面板与元素双重淡入。 */
+.overlay.is-open .overlay__panel {
+  opacity: 1;
+  transition: none;
+}
+
+@media (min-width: 768px) {
+  .overlay__panel {
+    padding-top: calc(var(--safe-top) + var(--nav-h-wide));
+  }
+}
+
+/* 同时只显示一个面板：菜单 或 搜索 */
+.overlay[data-mode='menu'] .overlay__panel--menu,
+.overlay[data-mode='search'] .overlay__panel--search {
+  display: block;
+}
+
+/* ==========================================================================
+   3. 全屏菜单
+   --------------------------------------------------------------------------
+   规范 §8.5 文字为 #FFFFFF
+   规范 §8.7 每项入场：带黑色阴影 → 略低于最终位置 → 上移 → 阴影消失
+   规范 §8.8 必须是一条连续时间轴，多项交错进行，不得逐个等待
+   ========================================================================== */
+
+.site-menu {
+  display: block;
+  padding-top: clamp(24px, 7vh, 72px);
+}
+
+.site-menu__list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.6vh, 16px);
+}
+
+.site-menu__item {
+  /* 交错延迟：--i 由 JS 给出，「首页」为 0（最先出现，规范 §8.5 / §8.8） */
+  --item-delay: calc(var(--t-menu-text-start) + var(--i, 0) * var(--t-menu-stagger));
+}
+
+.site-menu__link {
+  position: relative;
+  display: inline-block;
+  font-size: var(--nav-item-size);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  color: var(--menu-text-color);
+
+  /* 〔第 22 批·用户明确要求〕**菜单里不做任何"当前页高亮"**：
+     不管打开的是哪个页面，8 个选项一律同样的颜色、同样的不透明度。
+     上一轮我把「当前页那一项压到 55%」修成真的生效，用户看到的是「资讯那行字
+     变淡/像消失了」——已整条移除（含 --link-rest 变量与 aria-current 规则）。
+     真实的修复只剩下半条：关闭态必须是 opacity: 0，不能有任何项提前可见。 */
+
+  /* 入场初始态：位置略低于最终位置（规范 §8.7） */
+  opacity: 0;
+  transform: translateY(22px);
+
+  transition:
+    opacity var(--t-menu-item) var(--ease-soft) var(--item-delay),
+    transform var(--t-menu-item) var(--ease-soft) var(--item-delay);
+}
+
+/* 〔第 22 批〕菜单文字背后那层「黑色模糊阴影」已整体移除（见 --menu-shadow 的说明）。
+   它由复制一份文字的伪元素 + text-shadow 构成：8 个 44px 大字各画一块模糊阴影，
+   是整段入场里唯一的重活，也是前两轮卡顿排查的结论。现在入场只剩
+   opacity + translateY，与搜索界面（用户多次确认不卡的那一页）完全同一套语言。
+   想恢复「带阴影升起、影子消失」这个细节，`.backup/2026-10-25_1200-batch22/`
+   里留着改前的 components.css，并把 tokens.css 的 --menu-shadow 调回一个非 none 的值。 */
+
+.overlay:not(.is-open) .site-menu__link {
+  --item-delay: 0ms;
+  transition-duration: 140ms;
+}
+
+.overlay.is-open .site-menu__link {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 〔第 22 批续·删〕菜单文字不再有"按下变暗"的反馈。
+   原因：它是**唯一**让某一行与其它行不同的样式 —— 用户点哪一项，那一项就带着
+   0.62 的不透明度进入退场，而其余 7 项从 1.0 开始淡出，看起来就是"只有那一行卡了一下"。
+   菜单项按下之后本来就会立刻开始关闭，关闭本身就是反馈，不需要额外的压暗。 */
+
+/* ==========================================================================
+   4. 全屏搜索（规范 §9）
+   --------------------------------------------------------------------------
+   §9.2  初始态：较大的放大镜 + 「搜索」（#86868B），下方「快速链接」（#828286）
+   §9.3  结果文字随背景主题：#EAE9EE（深底）/ #000000（白底）
+         但「快速链接」「搜索结果建议」标题与箭头**始终** #828286
+   §9.5  清除按钮：实心圆，圆内 X 取当前背景对应的深色
+   §9.15 结果入场为轻微下移，**不使用**菜单文字的黑色阴影
+   ========================================================================== */
+
+.site-search {
+  display: block;
+  padding-top: clamp(16px, 5vh, 56px);
+}
+
+/* ---- 输入区域 ---- */
+
+/* 主视觉入场（第一层）
+   此前放大镜与「搜索」是硬出现的，只有「快速链接」有入场动画，同一屏内两种出现方式。
+   现在补上轻微的时间层级：深色层先建立 → 主视觉 → 辅助内容，
+   只做一次位移 + 透明度，不做逐项 stagger，也不是 Modal 弹出。 */
+.site-search__field {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2.2vw, 16px);
+  min-height: 48px;
+  color: var(--search-accent-color);
+  cursor: text;
+
+  opacity: 0;
+  transform: translateY(10px);
+  /* 基础态即关闭态：快速、无延迟地淡出 */
+  transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.overlay.is-open .site-search__field {
+  opacity: 1;
+  transform: translateY(0);
+  transition-duration: var(--t-search-enter), var(--t-search-enter);
+  transition-delay: var(--t-search-primary-delay), var(--t-search-primary-delay);
+}
+
+.site-search__icon {
+  flex: 0 0 auto;
+  /* 与「搜索」同源缩放（--search-icon-size 由 --search-lead-size 派生）。
+     第 22 批起不再跟着菜单字号走：电脑端 44px 的放大镜 + 44px 的「搜索」
+     挤在一行里就是「大得离谱」。 */
+  width: var(--search-icon-size);
+  height: var(--search-icon-size);
+  /* 用 transform 缩放，而不是动画 width / height。
+     后者每帧触发 layout，还会连带重排输入框与清除按钮；
+     盒子尺寸保持不变，输入框的起始位置也因此不会跳动。 */
+  transition: transform 200ms var(--ease-out);
+}
+
+/* 进入输入态后放大镜缩小，让位给输入内容 */
+.site-search.is-editing .site-search__icon {
+  transform: scale(0.7);
+}
+
+.site-search__prompt {
+  /* 第 22 批：不再与菜单项同字号（电脑端两者都是 44px，一屏里两个巨型字号打架），
+     改由 --search-lead-size 单独控制，最大值收在 30px。 */
+  font-size: var(--search-lead-size);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  color: var(--search-accent-color);
+}
+
+.site-search__input {
+  flex: 1 1 auto;
+  min-width: 0;                     /* 允许在窄屏上收缩，避免横向溢出（规范 §11） */
+  display: none;
+  /* 输入文字与「搜索」占位同字号：切换时视觉不跳 */
+  font-size: var(--search-lead-size);
+  line-height: 1.3;
+  color: var(--search-result-color);
+  caret-color: var(--search-accent-color);
+}
+
+.site-search.is-editing .site-search__input {
+  display: block;
+}
+
+/* 搜索输入框不显示任何轮廓或下划线（用户 2026-09-26 明确要求）。
+   输入态本身已有足够的可视反馈：占位「搜索」消失、光标出现、放大镜缩小。 */
+.site-search__input:focus,
+.site-search__input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* 去掉 Safari 对 type=search 自带的外观与清除按钮，统一由自定义按钮处理 */
+.site-search__input::-webkit-search-decoration,
+.site-search__input::-webkit-search-cancel-button,
+.site-search__input::-webkit-search-results-button,
+.site-search__input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* 清除按钮（规范 §9.5）：实心圆 + 当前背景对应的深色 X。
+   尺寸同样由 --nav-item-size 派生，与放大镜、「搜索」同比缩放
+   （用户 2026-09-26 要求：改主视觉大小时不要忘记这个圆点）。 */
+.site-search__clear {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--search-clear-size);
+  height: var(--search-clear-size);
+  border-radius: 50%;
+  background-color: var(--search-accent-color);
+  color: var(--overlay-bg);
+  transition: transform 120ms var(--ease-out);
+}
+
+/* 圆点视觉上很小，但可点区域撑到 --search-clear-hit，
+   避免缩小之后手指点不中（伪元素参与命中测试，点击仍落在按钮上）。 */
+.site-search__clear::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--search-clear-hit);
+  height: var(--search-clear-hit);
+  transform: translate(-50%, -50%);
+}
+
+.site-search__clear:active {
+  transform: scale(0.86);
+}
+
+.site-search__clear svg {
+  position: relative;   /* 保证 X 画在可点区域之上 */
+  width: 58%;
+  height: 58%;
+  display: block;
+}
+
+/* ---- 结果区域 ---- */
+
+.site-search__body {
+  display: block;
+}
+
+.search-block {
+  margin-top: clamp(40px, 9vh, 72px);
+}
+
+/* 〔第 22 批〕.search-block__title 已无使用者（两个板块标题都删了），整条移除。 */
+
+.search-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.search-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0.42em 0;
+  /* 〔第 22 批〕与「搜索」同一个字号（--search-lead-size）、同一个字重（400）：
+     用户反馈「搜索和各条链接字号/字重不统一」，这里不再另起一套尺寸。 */
+  font-size: var(--search-lead-size);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.45;
+  /* 规范 §9.3：结果文字随背景主题 */
+  color: var(--search-result-color);
+  transition: opacity 120ms var(--ease-out);
+}
+
+/* 按下反馈：轻微压暗，快速、可逆（与菜单大字同一套反馈语言） */
+.search-link:active {
+  opacity: 0.6;
+}
+
+.search-link__arrow {
+  flex: 0 0 auto;
+  /* 规范 §9.3 / 产品决定 18：箭头与辅助标题同色，始终 #828286 */
+  color: var(--search-aux-color);
+}
+
+/* 命中片段加粗：与正文同一档字重阶梯（400 → 500），
+   避免一行里出现两种明显不同的粗细（用户反馈的「字体混乱」之一）。 */
+.search-link__text strong {
+  font-weight: var(--font-weight-medium);
+}
+
+/* 空结果提示（第 22 批，用户要求）：居中、灰色小字。
+   它不再是「一个板块里的空态条」，而是整块搜索区唯一的一句提示，
+   所以用等宽居中而不是行内小字。 */
+.search-empty {
+  margin-top: clamp(40px, 9vh, 72px);
+  text-align: center;
+  font-size: clamp(14px, 3.4vw, 16px);
+  letter-spacing: 0.02em;
+  color: var(--search-aux-color);
+}
+
+/* 规范 §9.15：轻微下移入场，明确**不使用**菜单文字的黑色阴影。
+   结果列表是每次搜索后新插入的 DOM，用关键帧最直接；
+   入场要快、要直接（规范 §9 效率优先），因此基线延迟为 0。
+
+   〔第 22 批〕实时搜索下**只有初始「快速链接」播这段入场**：
+   每敲一个键都重播一次逐项落下的动画，整个列表就会不停闪动，
+   正是用户说的「视觉混乱」。动态结果直接替换，不做入场。 */
+@keyframes search-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* 轻微错开，让结果像依次落下而不是整体闪现。
+   --search-item-base 由下方「快速链接」覆写，从而形成轻微的时间层级。 */
+.search-list__item:nth-child(1) { animation-delay: calc(var(--search-item-base, 0ms) + 0ms); }
+.search-list__item:nth-child(2) { animation-delay: calc(var(--search-item-base, 0ms) + 26ms); }
+.search-list__item:nth-child(3) { animation-delay: calc(var(--search-item-base, 0ms) + 52ms); }
+.search-list__item:nth-child(4) { animation-delay: calc(var(--search-item-base, 0ms) + 78ms); }
+.search-list__item:nth-child(5) { animation-delay: calc(var(--search-item-base, 0ms) + 104ms); }
+.search-list__item:nth-child(n + 6) { animation-delay: calc(var(--search-item-base, 0ms) + 130ms); }
+
+/* 〔第 22 批〕「快速链接」板块已整块移除，原来给它的 --search-item-base 覆写
+   与 #search-initial 的入场规则一并删除；搜索页现在只有「搜索」这一行 + 结果列表。 */
+
+/* ==========================================================================
+   5. 减弱动态效果
+   --------------------------------------------------------------------------
+   统一由 base.css 的全局规则处理（保留透明度与颜色过渡、取消位移类运动），
+   这里不再重复声明，避免两处规则互相打架。
+   ========================================================================== */
+
+/* ==========================================================================
+   6. 站点页脚（居中片尾式）
+   --------------------------------------------------------------------------
+   用户 2026-09-26 确认的版式（方案 C）：
+
+       品牌名  →  法务链接  →  版权行
+
+   整块居中，读起来像电影片尾字幕，与首屏的品牌出场形成首尾呼应。
+   内容与链接全部由 chrome.js 的 DEFAULT_CONFIG.footer 驱动，
+   改一处，全站 7 个页面同时生效。
+   ========================================================================== */
+
+.site-footer {
+  background: var(--c-page-light-bg);
+  color: var(--c-page-light-text);
+  /* 结构性分隔用一条极细线，颜色取自 tokens 的 --c-hairline，
+     不在这里写具体色值（产品决定 20） */
+  border-top: 1px solid var(--c-hairline);
+  padding-block: clamp(44px, 8vh, 80px);
+  text-align: center;
+}
+
+.site-footer__inner {
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 5vw, 48px);
+}
+
+/* 品牌名：页脚里唯一的「重」元素，字距略放开，读起来像落款 */
+.site-footer__brand {
+  margin-bottom: clamp(20px, 3.4vh, 30px);
+  font-size: clamp(15px, 3.9vw, 18px);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;   /* 抵消字距造成的右侧空隙，保持视觉居中 */
+}
+
+.site-footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(16px, 4vw, 34px);
+  margin-bottom: clamp(20px, 3.4vh, 30px);
+}
+
+.site-footer__link {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  opacity: 0.65;
+  transition: opacity 140ms var(--ease-out);
+}
+
+/* hover 只在真正支持悬停的设备上启用，避免触摸端点按后粘住 */
+@media (hover: hover) and (pointer: fine) {
+  .site-footer__link:hover {
+    opacity: 1;
+  }
+}
+
+.site-footer__link:active {
+  opacity: 1;
+}
+
+.site-footer__copyright {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  opacity: 0.5;
+}
+
+/* ICP 备案位。
+   配置里有备案号才会渲染这个元素（见 chrome.js），
+   所以这里不需要为「空位」写任何样式 —— 结构上就不存在空元素。 */
+.site-footer__icp {
+  margin-top: 10px;
+  font-size: 12px;
+  opacity: 0.5;
+}
+
+.site-footer__icp a {
+  transition: opacity 140ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-footer__icp a:hover {
+    opacity: 0.8;
+  }
+}

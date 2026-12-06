@@ -1,0 +1,195 @@
+/* ==========================================================================
+   GLEAM · 基础层（reset + 排版 + 主题基底）
+   依赖：tokens.css（必须先引入）
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- reset -- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* 本站只做浅色主题，因此明确声明 color-scheme。
+     若不声明，系统处于深色模式时浏览器会按深色 UA 默认值渲染画布与控件，
+     页面切换时先出现一帧深色底 —— 看起来就是「黑白闪动」。 */
+  color-scheme: light;
+  /* 画布背景显式定为白色：样式表一到位画布就是白的，
+     不再依赖 body 背景向画布传播的时机。 */
+  background: var(--c-page-light-bg);
+  /* iPhone：禁止横屏时的字号自动放大（规范 §11 横向空间不足 / 地址栏变化） */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* 锚点跳转时给固定导航让出空间 */
+  scroll-padding-top: var(--nav-h);
+  /* 平滑滚动由 JS 按需调用 scrollIntoView，这里只做兜底 */
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.6;
+  color: var(--c-page-light-text);
+  background: var(--c-page-light-bg);
+  /* 抑制 iOS 上的横向滚动（规范 §11 横向空间不足） */
+  overflow-x: hidden;
+  /* 覆盖层打开时由 JS 加锁，见 body.is-locked */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 覆盖层（菜单 / 搜索）打开时锁定背景滚动。
+   position: fixed 会丢失滚动位置，故用 JS 记录并还原 scrollY。 */
+body.is-locked {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+h1, h2, h3, h4, p, figure, blockquote {
+  margin: 0;
+}
+
+ul, ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+img, svg, video, canvas {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  /* iOS：避免长按弹出选择菜单 */
+  -webkit-touch-callout: none;
+}
+
+input {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  /* iOS：输入框字号小于 16px 会触发自动放大（规范 §11 输入框焦点） */
+  font-size: max(16px, 1rem);
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 0;
+}
+
+/* 输入框：不再用 input:focus 关闭轮廓。
+   input:focus 的特异性 (0,1,1) 会压过下面 :focus-visible 的 (0,1,0)，
+   导致搜索输入框没有键盘焦点提示。这里只在不该显示轮廓时（非 focus-visible）关闭。 */
+input:focus:not(:focus-visible) {
+  outline: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* hidden 属性必须始终生效：
+   若某个组件为布局设置了 display，会覆盖浏览器默认的 [hidden]{display:none}，
+   这里统一兜底，避免「该隐藏的板块仍然显示」这类缺陷。 */
+[hidden] {
+  display: none !important;
+}
+
+/* 键盘可达性：只在键盘操作时显示焦点环，鼠标点击不显示 */
+:focus-visible {
+  outline: 2px solid var(--c-cta);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ------------------------------------------------------ accessibility -- */
+
+/* 仅供屏幕阅读器使用 */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 跳过导航（键盘用户） */
+.skip-link {
+  position: absolute;
+  top: 0;
+  left: var(--nav-pad-x);
+  z-index: calc(var(--z-nav) + 10);
+  padding: 10px 16px;
+  background: var(--overlay-bg);
+  color: var(--menu-text-color);
+  border-radius: 0 0 8px 8px;
+  transform: translateY(-120%);
+  transition: transform 160ms var(--ease-out);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+/* ------------------------------------------------------------- themes -- */
+
+/* 页面主题区块：首页各区域自带主题，导航据此切换（规范 §5.1）
+   实现方式为助手决定（规范 §13），此处采用 data-theme 标记。 */
+[data-theme='light'] {
+  background: var(--c-page-light-bg);
+  color: var(--c-page-light-text);
+}
+
+[data-theme='dark'] {
+  /* 深色区域用调色板里的深色，而不是覆盖层底色 ——
+     覆盖层已改为浅色（用户 2026-09-26 要求），
+     若继续复用 --overlay-bg 会把深色区域渲染成白色。 */
+  background: var(--region-dark-bg);
+  color: var(--region-dark-text);
+}
+
+/* ------------------------------------------------------- reduced motion -- */
+
+/* 「减弱动态效果」应当是「更温和的等效反馈」，而不是「零反馈」。
+   --------------------------------------------------------------------------
+   此前用 transition-duration: 0.01ms 把所有过渡一律压平，
+   结果连帮助理解状态变化的透明度过渡也一起抹掉了 ——
+   那既不符合无障碍指引，也让界面显得「开关都是硬切」。
+
+   现在改为**过渡属性白名单**：
+     · 保留 opacity 与颜色类过渡（它们帮助理解状态变化，不引起前庭不适）；
+     · 位移、缩放、旋转不在白名单内，因此全部瞬时完成，不再有运动。
+   动画（keyframes）仍整体压缩为瞬时，因为入场类动画基本都是位移。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: opacity, color, background-color, border-color, box-shadow !important;
+    transition-duration: 160ms !important;
+    transition-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

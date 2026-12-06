@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN" data-nav-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>专栏文章 · 恒熠聚声 GLEAM</title>
+  <meta name="description" content="恒熠聚声 GLEAM 专栏文章。">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="format-detection" content="telephone=no">
+
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/layout.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/pages/article.css">
+</head>
+<body>
+
+  <script src="../assets/js/chrome.js"></script>
+
+  <main class="page" id="main">
+    <article class="article" id="top" data-theme="light" data-article>
+      <div class="article__inner">
+
+        <a class="article__back" href="./">
+          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M17 10H4M9 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>返回专栏</span>
+        </a>
+
+        <header class="article__head">
+          <p class="article__category" data-article-category></p>
+          <h1 class="article__title" data-article-title>专栏文章</h1>
+          <p class="article__lead" data-article-lead hidden></p>
+          <div class="article__meta" data-article-meta hidden></div>
+        </header>
+
+        <figure class="article__cover" data-article-cover hidden>
+          <img data-article-cover-img alt="">
+        </figure>
+
+        <p class="article__loading" data-article-loading>正在加载正文…</p>
+
+        <div class="article__body" data-article-body></div>
+
+        <noscript>
+          <p class="article__error">正文需要 JavaScript 才能加载</p>
+        </noscript>
+
+        <p class="article__error" data-article-error hidden></p>
+
+        <nav class="article__pager" data-article-pager aria-label="文章导航" hidden>
+          <a class="article__pager-link" data-pager-prev hidden>
+            <span class="article__pager-label">上一篇</span>
+            <span class="article__pager-title" data-pager-prev-title></span>
+          </a>
+          <a class="article__pager-link article__pager-link--next" data-pager-next hidden>
+            <span class="article__pager-label">下一篇</span>
+            <span class="article__pager-title" data-pager-next-title></span>
+          </a>
+        </nav>
+
+      </div>
+    </article>
+  </main>
+
+  <script type="module" src="../assets/js/site.js"></script>
+</body>
+</html>

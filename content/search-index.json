@@ -1,0 +1,51 @@
+{
+  "_readme": "站内搜索索引。第 22 批起搜索只有一个结果列表：regions 提供区域级结果（输入「音乐」→《盛世》），entries 提供具体内容；两者合并展示，区域在前。",
+  "_updateRule": "内容变化后需要同步更新本文件。regions 一般固定；每新增一篇专栏 / 一个作品，就向 entries 追加一条。",
+  "_spec": "对应 docs/SPEC_HOME_NAV.md 第 9 节",
+  "_fieldGuide": {
+    "regions[].label": "区域名称，显示在结果列表里（排在具体内容之前）",
+    "regions[].target": "跳转目标，与菜单项保持完全一致（产品决定 12）",
+    "regions[].keywords": "该区域的同义词 / 描述词，用于把「音乐」这类描述映射到「盛世」",
+    "entries[].title": "具体内容标题，显示在同一个结果列表中",
+    "entries[].section": "所属区域，仅供维护时参考",
+    "entries[].target": "点击后直接进入该具体内容的锚点或地址（产品决定 11）",
+    "entries[].text": "用于匹配的正文纯文本。搜索只返回标题，不返回句子或段落（规范 §9.9）"
+  },
+
+  "_pathRule": "target 一律写成「相对站点根目录」的形式（如 works/ 、columns/ ），由脚本补全前缀，保证在 GitHub Pages 子路径下同样正确。",
+  "_regionOrder": "regions 的顺序与全屏菜单 / 首页大版块的顺序保持一致（第 19 批）：资讯 → 专栏 → 作品集 → GLEAM BOOK → 盛世 → 关于我们 → 帮助。「首页」不在此列 —— 搜索结果不该以「去首页」作为答案。",
+  "regions": [
+    { "label": "资讯", "target": "news/", "keywords": ["资讯", "新闻", "动态", "公告", "更新", "news"] },
+    { "label": "专栏", "target": "columns/", "keywords": ["专栏", "文章", "幕后", "故事", "弃置稿件", "创作幕后"] },
+    { "label": "作品集", "target": "works/", "keywords": ["作品", "作品集", "portfolio", "项目"] },
+    { "label": "GLEAM BOOK", "target": "book/", "keywords": ["gleam book", "book", "互动", "互动叙事", "书"] },
+    { "label": "盛世", "target": "music/", "keywords": ["音乐", "原创音乐", "纯音乐", "曲子", "music"] },
+    { "label": "关于我们", "target": "about/", "keywords": ["关于", "团队", "成员", "介绍", "我们"] },
+    { "label": "帮助", "target": "help/", "keywords": ["帮助", "常见问题", "faq", "声明", "使用说明", "help"] }
+  ],
+
+  "_entriesNote": "以下为占位示例数据，仅用于验证搜索逻辑是否按规范工作。真实内容到位后请全部替换。",
+  "entries": [
+    {
+      "title": "2026 哈迷之夜",
+      "section": "专栏",
+      "target": "columns/",
+      "text": "本期节目的创作幕后。我们在配乐上反复推翻了三次方案，最终决定用一段原创纯音乐承载整段情绪。",
+      "_sample": true
+    },
+    {
+      "title": "GLEAM BOOK 建设故事",
+      "section": "专栏",
+      "target": "columns/",
+      "text": "从一张草图到可交互的网页作品。GLEAM BOOK 的核心是一本具有意识的书，它的阅读顺序由读者决定。",
+      "_sample": true
+    },
+    {
+      "title": "互动网站建设故事",
+      "section": "专栏",
+      "target": "columns/",
+      "text": "记录 GLEAM BOOK 从零开始的建设过程，包括交互设计与叙事结构的取舍。",
+      "_sample": true
+    }
+  ]
+}

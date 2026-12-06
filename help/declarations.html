@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN" data-nav-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>声明查询 · 恒熠聚声 GLEAM</title>
+  <meta name="description" content="按文章标题下方的声明编号查询对应声明内容。">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="format-detection" content="telephone=no">
+
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/layout.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/pages/declarations.css">
+</head>
+<body>
+
+  <script src="../assets/js/chrome.js"></script>
+
+  <main class="page" id="main">
+    <section class="declarations" id="top" data-theme="light" data-declarations>
+      <div class="declarations__inner">
+
+        <h1 class="declarations__title">声明查询</h1>
+        <p class="declarations__lead">输入文章标题下方的声明编号，例如 A12</p>
+
+        <form class="declarations__form" data-declarations-form>
+          <label class="visually-hidden" for="declarations-code">声明编号</label>
+          <input
+            class="declarations__input"
+            id="declarations-code"
+            name="code"
+            type="text"
+            inputmode="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="12"
+            placeholder="例如 A12"
+            data-declarations-input>
+          <button class="declarations__submit" type="submit">查询</button>
+        </form>
+
+        <div class="declarations__result" data-declarations-result aria-live="polite"></div>
+
+        <noscript>
+          <p class="declarations__message">声明查询需要 JavaScript 才能使用</p>
+        </noscript>
+
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="../assets/js/site.js"></script>
+</body>
+</html>

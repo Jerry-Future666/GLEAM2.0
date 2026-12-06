@@ -1,0 +1,501 @@
+/* ==========================================================================
+   GLEAM · 首页页面样式
+   规范：docs/SPEC_HOME_NAV.md §3（进入体验）、§4（大版块）
+   ========================================================================== */
+
+/* ==========================================================================
+   0. 首页展示字体（第 22 批）
+   --------------------------------------------------------------------------
+   用户要求：版块标题用**思源黑体 CN Bold**，版块里的说明小字用**思源黑体
+   Medium（1.8 倍行距）**。
+
+   为什么自带一个 31.8KB 的子集而不是只写字体名：
+     字体栈里写 "Source Han Sans SC" / "Noto Sans SC" 只有在访客机器**装了**
+     这两个字体时才会生效 —— 手机（iPhone / Android）上一定会回落到苹方或
+     思源黑体的系统替代品，标题的字干、字面宽度就变了，等于没落实要求。
+     全字库 17MB 不能直接加载（D23），所以用 tools/subset-font.py 按首页实际
+     用字切出**思源黑体（Noto Sans SC 同源字形）的可变字体子集**：
+       · 只含首页用到的 173 个字形，31.8KB；
+       · 保留 wght 轴（100–900），因此 Medium 500 与 Bold 700 共用同一个文件；
+       · 只在 index.html 引用本文件时加载，其余页面完全不受影响；
+       · 只作用于 .region__title 与 .region__lead 两个选择器 —— 这正是用户
+         点名要换字体的两处，其余排版保持原样。
+     文案改动后重新运行 `python tools/subset-font.py` 即可（工具会自动扫描
+     index.html 的用字）。 */
+@font-face {
+  font-family: "GLEAM Sans SC";
+  src: url("../../fonts/gleam-sans-sc-home.woff2") format("woff2");
+  /* 可变字体：轴上的 500 = Medium，700 = Bold。范围必须写出来，
+     否则浏览器会按 400 取默认实例，Medium / Bold 全都看不出来。 */
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ==========================================================================
+   1. 进入区域（首屏）
+   --------------------------------------------------------------------------
+   规范 §3：先播放入场 / 滚动动画，动画结束 Logo 完整展现，
+            用户继续向下滚动进入主要内容。
+   规范 §4.1：滚动距离约 150vh，动画可逆（见 PROJECT_STATE D18 / D21）。
+
+   当前状态：进入区域已接入真实 Logo 词标（浅色主题），
+   加载时做一次克制的出场；完整的三段式滚动动画在阶段 6 实现（D21）。
+   ========================================================================== */
+
+.hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding-inline: var(--nav-pad-x);
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   1.1 背景视频（2026-10-06 用户要求）
+   --------------------------------------------------------------------------
+   首屏背景换成三段实拍素材：按北京时间轮换，0.5 倍速播放。
+   选段与播放由 assets/js/modules/hero-video.js 负责，本文件只管呈现。
+
+   分层（自下而上）：
+     .hero__bg      视频 + Logo 背后的径向柔光
+     .hero::after   首屏底部向白色区块的过渡
+     .hero__stage   Logo（永远在最上，不被任何遮罩盖住）
+   -------------------------------------------------------------------------- */
+
+.hero__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  /* 视频就绪之前露出的就是首屏原来的纯白底，因此不会有占位色块 */
+  background: var(--c-page-light-bg);
+}
+
+.hero__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* 素材是 1280×720 横幅，任何屏幕都不可能无损铺满，取中心构图裁切 */
+  object-fit: cover;
+  object-position: center;
+  /* 只有脚本确认这一层真的能出画面（首帧可解码或已起播）才加 .is-active 淡入。
+     两者都没来（网络或解码失败）时，首屏安静地退回纯白底 + Logo，
+     不会闪出黑框或空视频框。 */
+  opacity: 0;
+  transition: opacity var(--hero-video-fade) var(--ease-out);
+  pointer-events: none;
+}
+
+.hero__video.is-active {
+  opacity: 1;
+}
+
+/* Logo 背后的柔光。
+   Logo 是黑色线稿、轮廓内为白（D36），压在黄昏素材上对比度不够。
+   这里在它背后叠一层很淡的径向白光，让笔画始终读得清——
+   Logo 素材本身不做任何着色、反相或描边，仍是原始配色。 */
+.hero__bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse var(--hero-glow-size) at 50% 50%,
+              var(--c-hero-glow), var(--c-hero-glow-edge) 72%);
+  pointer-events: none;
+}
+
+/* 首屏底部向下方白色区块过渡。
+   视频是满屏的，直接切到白色页面会留下一条硬边。 */
+.hero::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--hero-edge-fade);
+  background: linear-gradient(to bottom, var(--c-hero-fade), var(--c-page-light-bg));
+  z-index: 1;
+  pointer-events: none;
+}
+
+.hero__stage {
+  position: relative;
+  z-index: 2;                /* 永远在视频层与底部过渡之上 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* 间隔刻意小：Logo 与「恒熠聚声」是同一个 lockup 的上下两半（用户要求）。
+     〔第 21 批〕文字放大后（D131）间距按同一比例微调 —— 两者等比缩放，
+     视觉关系与放大前完全一致，不会因为文字变大而显得贴太紧。 */
+  gap: calc(var(--hero-lockup-gap) * var(--hero-wordmark-scale));
+}
+
+/* Logo 图形：首屏的主视觉，因此明显偏大
+   素材 gleam-logo-mark-ink.png 是**墨迹版** ——
+   只保留黑色笔画，白色（含笔画内部）全部透明，背后的视频会从笔画中间透出来
+   （tools/prepare-logo.py 的 ② 号输出）。线稿原版仍在，导航条用的是那一版。
+   视频背景之下再给它一圈很淡的白色外发光，避免笔画边缘糊进素材里。 */
+.hero__logo {
+  display: block;
+  width: var(--hero-lockup-w);
+  height: auto;
+  filter: drop-shadow(0 0 var(--hero-halo-blur) var(--c-hero-logo-halo));
+}
+
+/* 「恒熠聚声」四字：紧贴 Logo 正下方。
+   〔第 21 批〕用户要求「文字再大一点，作为另一个视觉焦点」，因此文字不再是
+   与 Logo 等宽的附属元素，而是按 --hero-wordmark-scale 放大（当前 +36%）：
+   它仍然是同一个 lockup 的下半部分（间距同步放大），但本身也有了视觉权重。
+
+   放大只改这一处宽度：① 首屏布局是 flex 垂直排列，宽度一变自然重新居中；
+   ② 开场动画的勾勒层是按这个 <img> 的**实测矩形**定位的
+      （见 hero-intro.js 的 buildOutline），所以路径会自动跟着缩放，
+      动画代码与生成出来的路径数据一行都不用改。
+
+   外发光用**文字专用**的透明度（比 Logo 的 0.30 略高为 0.45）：细笔画的总光量
+   本来就比 Logo 那圈粗轮廓少，取同一个数会让文字看起来偏暗（D108）。 */
+.hero__wordmark-img {
+  display: block;
+  width: calc(var(--hero-lockup-w) * var(--hero-wordmark-scale));
+  height: auto;
+  filter: drop-shadow(0 0 var(--hero-halo-blur) var(--c-hero-wordmark-halo));
+}
+
+/* --------------------------------------------------------------------------
+   以下两条当前**未被使用**：「GLEAM」英文字与「向下滚动」提示语
+   已按用户要求（2026-09-26）从 index.html 移除。
+   样式与出场延迟一并保留，恢复时把标记行放回即可生效。
+   -------------------------------------------------------------------------- */
+
+/* 英文品牌名保持文字排版，便于控制字距与节奏 */
+.hero__wordmark {
+  font-size: clamp(13px, 3.4vw, 18px);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.42em;
+  text-indent: 0.42em;
+  opacity: 0.62;
+}
+
+.hero__hint {
+  margin-top: clamp(24px, 6vh, 56px);
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  opacity: 0.45;
+}
+
+/* ==========================================================================
+   2. 大版块（规范 §4）
+   --------------------------------------------------------------------------
+   〔2026-10-24 第 19 批〕由 5 块改为 7 块，依次为：
+        资讯 → 专栏 → 作品集 → GLEAM BOOK → 盛世 → 关于我们 → 帮助
+   顺序只由 index.html 的标记决定，样式与顺序无关（第 1 块与最后 1 块同款）。
+
+   版式（用户 2026-09-26 指定，参考 apple.com 的产品区块）：
+       小标签 → 主标题 →（下方）大幅图片 →（图片下）副标题 / 说明 →「了解更多」
+   整体居中、大字号、大留白，让作品本身成为视觉中心。
+   ========================================================================== */
+
+.region__inner {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 5vw, 48px);
+  text-align: center;
+}
+
+/* 〔第 22 批·删〕大标题上方那行灰色小标签（.region__eyebrow）已按用户要求去掉，
+   标记与样式一并删除。版式因此从「标签 → 标题 → 图案 → 说明」变成
+   「标题 → 图案 → 说明」，块高也随之收了一点。 */
+
+.region__title {
+  /* 大标题收紧字距：这是 Apple 排版规则里同一条 —— 字号越大越要收紧 */
+  margin-bottom: clamp(20px, 3.4vh, 36px);
+  font-size: clamp(34px, 8vw, 76px);
+  /* 〔第 22 批〕用户要求用**思源黑体 CN Bold**：字体来自上面自托管的子集，
+     字重 700。原来用的是 600（semibold），在同一个字号下明显偏细。 */
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.06;
+  letter-spacing: -0.018em;
+}
+
+/* ==========================================================================
+   2.1 版块图案（2026-10-24 第 20 批）
+   --------------------------------------------------------------------------
+   首页拿不到图片素材，改为**程序绘制**的七枚图案：由 tools/region-art.py 生成
+   并内联在 index.html 里的 SVG，因此
+     · 零 JS、零额外请求，首屏就有（不依赖任何模块跑起来）；
+     · 颜色走 currentColor 与 --c-cta，仍然「颜色只由设计变量定义」；
+     · 七块共用同一条基准线（y=372）与同一套线宽梯队，滚动时读起来是同一组图版。
+
+   线宽给出三档（主笔 / 次笔 / 细线），单位是 SVG 用户单位；
+    手机与桌面用两个断点补正数值，使两边观感接近。
+   ========================================================================== */
+
+.region__art {
+  /* 尺寸与原来的占位框完全一致（16:9 通栏），
+     因此将来若真的有了图片素材，换 <img> 不必改版式 */
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 0 auto clamp(24px, 3.8vh, 40px);
+}
+
+/* 〔第 22 批·删〕左上角的 FIG. 01–07 图版编号已按用户要求去掉：
+   页面上不再出现 "FIG.x" 这类字样，data-fig 属性也不再输出。 */
+
+.region__art-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* 三档线宽，全局只有这三个数：主笔 / 次笔 / 细线。
+   --------------------------------------------------------------------------
+   单位是 **SVG 用户单位**（viewBox 是 800 宽），不是 CSS px。
+   这样「滚入自绘」才能用 pathLength + stroke-dasharray 正常工作 ——
+   如果改用 `vector-effect: non-scaling-stroke`，描边与虚线都会改按屏幕像素计算，
+   dasharray:1 就从「整条线的长度」变成「1 个屏幕像素」，线条会变成虚线。
+   代价是线宽随显示尺寸缩放，所以在下面两个断点里把数值补回去，
+   让手机（约 350px 宽）与桌面（1180px 宽）的观感一致。 */
+.region__art-svg .a-line,
+.region__art-svg .a-mid,
+.region__art-svg .a-hair {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.region__art-svg .a-line { stroke-width: 1.4; }   /* 1180px 显示时 ≈ 2.07 CSS px */
+.region__art-svg .a-mid { stroke-width: 0.85; }   /* ≈ 1.25 CSS px */
+.region__art-svg .a-hair { stroke-width: 0.55; stroke-linecap: butt; }  /* ≈ 0.81 CSS px */
+
+/* 平板：画心约 600–980px */
+@media (max-width: 1023px) {
+  .region__art-svg .a-line { stroke-width: 2; }
+  .region__art-svg .a-mid { stroke-width: 1.2; }
+  .region__art-svg .a-hair { stroke-width: 0.8; }
+}
+
+/* 手机：画心约 350–600px，笔画补粗一档，否则细线会在屏幕上"消失" */
+@media (max-width: 639px) {
+  .region__art-svg .a-line { stroke-width: 2.9; }
+  .region__art-svg .a-mid { stroke-width: 1.8; }
+  .region__art-svg .a-hair { stroke-width: 1.15; }
+}
+
+/* 每块只有一个蓝记号，取 --c-cta（「了解更多」的蓝），不引入新色值。
+   只设颜色：线宽仍由它同时带有的 a-line / a-mid 决定。 */
+.region__art-svg .a-blue {
+  stroke: var(--c-cta);
+  opacity: 0.9;
+  transition: opacity 320ms var(--ease-out);
+}
+
+.region__art-svg .a-dot {
+  fill: var(--c-cta);
+  stroke: none;
+}
+
+.region__art-svg .a-dot--ink {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* --- 滚入自绘（第 22 批：只画一次） ---
+   触发点从 .is-revealed 换成 **.is-drawn**。
+   原因：区块淡入是可重复的（往回滚再滚回来会再播一次，D58），而图案的「自绘」
+   一旦重播就像画面在反复重置 —— 用户明确要求「每个版块里图案的绘制动画只放一次，
+   不要页面滑过来一遍就绘制一遍」。所以两件事分开：
+     · .is-revealed —— 区块整体淡入上浮，可重复（不变）；
+     · .is-drawn    —— 图案自绘，由 reveal.js 加上后**永不撤销**。
+   纯 CSS 完成绘制：只有带 data-draw 的"主笔"参与，辅助线与圆点不画 ——
+   否则整张图一起描一遍，像在重播而不是画出来。
+   每个笔画可用内联 --d 错开，观感是「一笔一笔落定」。
+   JS 失效时 .js-reveal 不存在，线条直接就是终态，不会永远画不出来。 */
+.js-reveal [data-reveal] [data-draw] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset var(--t-art-draw) var(--ease-out) var(--d, 0s);
+}
+
+.js-reveal [data-reveal].is-drawn [data-draw] {
+  stroke-dashoffset: 0;
+}
+
+/* --- 桌面端 hover 微动 ---
+   只给真正有指针的设备：触摸设备点一下就触发 hover 并**粘住**，
+   图形会一直悬着，读起来像卡住。 */
+@media (hover: hover) and (pointer: fine) {
+  .region__art-svg {
+    transition: transform 520ms var(--ease-out);
+  }
+
+  .region__art:hover .region__art-svg {
+    transform: translateY(calc(var(--art-hover-lift) * -1));
+  }
+
+  .region__art:hover .a-blue {
+    opacity: 1;
+  }
+}
+
+/* 副标题 / 说明：图片之下 */
+.region__lead {
+  /* 〔第 22 批〕用户要求：这段灰色小字用**思源黑体 Medium**、**1.8 倍行距**。
+     与标题同一个自托管子集，字重 500。行距 1.58 → 1.8 后单行文案看起来更松，
+     也不再与标题抢视觉重心。文案本身也同时缩了句（见 index.html）。 */
+  max-width: 34ch;
+  margin: 0 auto clamp(22px, 3.4vh, 32px);
+  font-family: var(--font-display);
+  font-size: clamp(16px, 4.1vw, 20px);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.8;
+  letter-spacing: 0.01em;
+  opacity: 0.72;
+}
+
+/* ==========================================================================
+   3. 「了解更多」按钮（规范 §2.1 / §4.1）
+   --------------------------------------------------------------------------
+   颜色 #306FDB，**不参与**顶部导航的主题颜色切换，
+   因此直接引用通用变量 --c-cta，而不是任何导航主题变量。
+   ========================================================================== */
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;               /* 移动端可点区域 */
+  padding: 12px 30px;
+  border-radius: 999px;
+  background-color: var(--c-cta);
+  color: var(--c-cta-text);
+  font-size: 16px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.02em;
+  transition: filter 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+/* hover 只在真正支持悬停的设备上启用。
+   触摸设备点按会触发 hover 并**粘住**：点完「了解更多」后按钮会一直保持更亮，
+   直到点别处才恢复，读起来像卡住了。 */
+@media (hover: hover) and (pointer: fine) {
+  .cta:hover {
+    filter: brightness(1.08);
+  }
+}
+
+.cta:active {
+  transform: scale(0.97);
+}
+
+/* ==========================================================================
+   4. 区块滚入出场
+   --------------------------------------------------------------------------
+   参考 apple.com：整块内容进入视口时淡入并轻微上浮，只播一次。
+   初始隐藏态挂在 .js-reveal 之下（该 class 由 chrome.js 在解析正文前加上），
+   因此不会出现「先显示、再被隐藏」的闪烁；
+   脚本失效时内容保持默认可见，不会永远不出现。
+   ========================================================================== */
+
+.js-reveal [data-reveal] {
+  opacity: 0;
+  transform: translateY(var(--reveal-shift));
+  transition:
+    opacity var(--t-reveal) var(--ease-out),
+    transform var(--t-reveal) var(--ease-out);
+}
+
+.js-reveal [data-reveal].is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 图案是面积最大的元素，稍晚一点、多走一点，形成轻微层次，
+   让区块读起来是「依次落定」而不是整块平移到位。
+   这里只动 transform —— 图案内部的线条另有一条 stroke-dashoffset 的自绘时间线，
+   两者互不覆盖（见 2.1 的「滚入自绘」）。 */
+.js-reveal [data-reveal] .region__art {
+  transform: translateY(var(--reveal-shift-inner));
+  transition: transform var(--t-reveal) var(--ease-out) var(--reveal-delay-inner);
+}
+
+.js-reveal [data-reveal].is-revealed .region__art {
+  transform: translateY(0);
+}
+
+/* --------------------------------------------------------------------------
+   4.1 首屏出场：已由「开场动画」接管（第 16 批）
+   --------------------------------------------------------------------------
+   原先这里用 html[data-hero-ready] 触发 Logo 与文字的淡入上浮，属于
+   「背景就绪后再浮出」的两段式出场。现在首屏的出场顺序由开场动画统一负责
+   （勾勒 → 真实图形淡入 → 勾勒线淡出 → 黑幕展开），两套出场不能同时存在，
+   否则会抢同一批元素、互相覆盖透明度。
+
+   因此：
+     · 这里不再声明首屏元素的初始隐藏态，Logo 与文字默认就是可见的
+       —— 这也是「脚本失效时的最终状态」，比原来更稳；
+     · --t-hero-enter / --hero-enter-* 这组变量仍保留在 tokens.css 里，
+       作为降级路径的备用参数，不再被本页使用；
+     · 完整说明见 docs/INTRO.md，时序见 assets/js/modules/hero-intro.js。
+   -------------------------------------------------------------------------- */
+
+/* ==========================================================================
+   5. 手机端版块间距（第 22 批）
+   --------------------------------------------------------------------------
+   用户反馈：「手机端看每个版块和每个版块间隔过远，适当减少板块与版块的距离」。
+   原因有两层，都在这里收：
+     · .region 的 min-height: 88svh —— 每块至少要占满一屏，内容不满时多出来的
+       高度全部变成上下空白；
+     · padding-block: clamp(88px, 13vh, 168px) —— 相邻两块的上/下留白相加就是
+       一段 200px 以上的空档。
+   手机端改为：不再强制一屏高（min-height: auto），上下留白收到
+   clamp(56px, 7.5vh, 88px)，块内三处间距同比收一点。
+   桌面端（≥768px）**完全不变** —— 大留白是桌面版式的一部分。
+   ========================================================================== */
+@media (max-width: 767px) {
+  .region {
+    min-height: auto;
+    padding-block: clamp(56px, 7.5vh, 88px);
+  }
+
+  .region__title {
+    margin-bottom: clamp(18px, 3.2vh, 28px);
+  }
+
+  .region__art {
+    margin-bottom: clamp(20px, 3.4vh, 30px);
+  }
+
+  .region__lead {
+    margin-bottom: clamp(20px, 3.4vh, 30px);
+  }
+}
+
+/* ==========================================================================
+   6. 电脑端版块内容间距（第 22 批续）
+   --------------------------------------------------------------------------
+   用户反馈：「电脑端首页每个版块的标题和图案和按钮间隔过远，手机版正常」。
+   根因不在 margin，而在**图案画布本身**：七块共用 800×450 的 viewBox，而图案内容
+   只占 y≈105–372 —— 上方空 23–30%、下方空 17%。图案在桌面端宽 1084px（高 610px），
+   这两片空白就被放大成 ~150px / ~110px 的视觉间隙，看起来像「标题离图案很远」。
+   手机端图案只有 ~350px 宽，空白随之缩小，所以那边一直正常。
+
+   做法：桌面端（≥768px）用**负外边距**把画布里的空白带收掉一半左右。
+   百分比按父级宽度解析，而画布高度 = 宽度 × 9/16，所以 -8% 宽 ≈ -14% 高，
+   正好吃掉上方空白带的一半；下方 -6% ≈ -10.7% 高，吃掉下方空白的六成。
+   同时把三处 margin 的桌面档位也收小一点。手机端（≤767px）一行不动。
+   ========================================================================== */
+@media (min-width: 768px) {
+  .region__art {
+    margin-top: -8%;
+    margin-bottom: -6%;
+  }
+}
